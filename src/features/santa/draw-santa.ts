@@ -20,6 +20,7 @@ import {
 } from "./art";
 import { drawShape, drawShapes } from "./draw-shapes";
 import { faceDrawTransform } from "./face-placement";
+import { drawSprite, type SantaSprites } from "./sprites";
 import type { Pose } from "./pose";
 
 export interface SantaFace {
@@ -44,7 +45,7 @@ function rotateAbout(ctx: Ctx2D, deg: number, pivot: { x: number; y: number }) {
  * Same layering and pivots as the SVG on the landing page; with `face` set, the person's face
  * replaces the cartoon one and sits between the head colour and the beard and hat.
  */
-export function drawSanta(ctx: Ctx2D, pose: Pose, face?: SantaFace): void {
+export function drawSanta(ctx: Ctx2D, pose: Pose, face?: SantaFace, sprites?: SantaSprites): void {
   // The shadow stays on the floor: it slides with the body but doesn't bob.
   ctx.save();
   ctx.translate(pose.x, 0);
@@ -57,12 +58,14 @@ export function drawSanta(ctx: Ctx2D, pose: Pose, face?: SantaFace): void {
 
   ctx.save();
   rotateAbout(ctx, pose.legL, PIVOTS.hipLeft);
-  drawShapes(ctx, LEG_LEFT);
+  if (sprites) drawSprite(ctx, sprites.legL);
+  else drawShapes(ctx, LEG_LEFT);
   ctx.restore();
 
   ctx.save();
   rotateAbout(ctx, pose.legR, PIVOTS.hipRight);
-  drawShapes(ctx, LEG_RIGHT);
+  if (sprites) drawSprite(ctx, sprites.legR);
+  else drawShapes(ctx, LEG_RIGHT);
   ctx.restore();
 
   // Torso, arms and head lean together around the hips.
@@ -70,24 +73,31 @@ export function drawSanta(ctx: Ctx2D, pose: Pose, face?: SantaFace): void {
 
   ctx.save();
   rotateAbout(ctx, pose.armL, PIVOTS.shoulderLeft);
-  drawShapes(ctx, ARM_LEFT);
+  if (sprites) drawSprite(ctx, sprites.armL);
+  else drawShapes(ctx, ARM_LEFT);
   ctx.restore();
 
   ctx.save();
   rotateAbout(ctx, pose.armR, PIVOTS.shoulderRight);
-  drawShapes(ctx, ARM_RIGHT);
+  if (sprites) drawSprite(ctx, sprites.armR);
+  else drawShapes(ctx, ARM_RIGHT);
   ctx.restore();
 
-  drawShapes(ctx, COAT);
-  drawShapes(ctx, COLLAR);
+  if (sprites) drawSprite(ctx, sprites.body);
+  else {
+    drawShapes(ctx, COAT);
+    drawShapes(ctx, COLLAR);
+  }
 
   rotateAbout(ctx, pose.headTilt, PIVOTS.head);
-  drawHead(ctx, face);
+  if (sprites) drawSprite(ctx, sprites.head);
+  else drawHead(ctx, face);
 
   ctx.restore();
 }
 
-function drawHead(ctx: Ctx2D, face?: SantaFace) {
+/** The whole head: skin, face (or painted face), shading, hair, beard and hat. */
+export function drawHead(ctx: Ctx2D, face?: SantaFace) {
   drawShape(ctx, HEAD_SKIN(face?.skinTone));
 
   if (face) {

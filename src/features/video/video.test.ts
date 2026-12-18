@@ -19,11 +19,14 @@ describe.each(DANCE_IDS)("%s soundtrack", (id) => {
   it("is audible, in range and free of NaN", () => {
     let peak = 0;
     let energy = 0;
+    let finite = true;
+    // One check at the end: calling expect() on every one of ~400,000 samples made this test take seconds.
     for (const v of pcm) {
-      expect(Number.isFinite(v)).toBe(true);
+      if (!Number.isFinite(v)) finite = false;
       peak = Math.max(peak, Math.abs(v));
       energy += v * v;
     }
+    expect(finite).toBe(true);
     expect(peak).toBeLessThanOrEqual(0.81);
     expect(peak).toBeGreaterThan(0.5);
     expect(Math.sqrt(energy / pcm.length)).toBeGreaterThan(0.05); // Not silence.

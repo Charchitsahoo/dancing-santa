@@ -132,7 +132,7 @@ const strokeCache = new Map<string, string>();
  * draw this exact string, so the fur is identical in both.
  */
 export function furStrokes(spec: FurSpec, layer: number): string {
-  const key = `${spec.id}:${layer}`;
+  const key = `${spec.id}:${layer}:${spec.count}`;
   const cached = strokeCache.get(key);
   if (cached) return cached;
 
@@ -169,9 +169,9 @@ export const FUR_LAYERS = [
 ] as const;
 
 /** The hair strokes of a fur patch, one entry per tone, back to front. */
-export function furLayers(spec: FurSpec): { d: string; color: string; width: number; opacity: number }[] {
+export function furLayers(spec: FurSpec, detail = 1): { d: string; color: string; width: number; opacity: number }[] {
   return FUR_LAYERS.map((layer, i) => ({
-    d: furStrokes({ ...spec, count: Math.max(1, Math.round(spec.count * layer.share)) }, i),
+    d: furStrokes({ ...spec, count: Math.max(1, Math.round(spec.count * layer.share * detail)) }, i),
     color: layer.color,
     width: layer.width,
     opacity: layer.opacity * (spec.opacity ?? 1),
@@ -373,3 +373,20 @@ export const HAT: Shape[] = [
   { kind: "circle", cx: 236, cy: 70, r: 13, fill: { gradient: "pom" } },
   fur("furPom", ellipsePath(236, 70, 13, 13), { x: 223, y: 57, w: 26, h: 26 }, "radial", 70, 6, 91),
 ];
+
+/** Every fur patch in the artwork. The landing page defines them once for all its Santas. */
+export function allFurShapes(): Extract<Shape, { kind: "fur" }>[] {
+  const lists: readonly Shape[][] = [
+    LEG_LEFT,
+    LEG_RIGHT,
+    ARM_LEFT,
+    ARM_RIGHT,
+    COAT,
+    COLLAR,
+    TEMPLE_HAIR,
+    BEARD,
+    CARTOON_MUSTACHE,
+    HAT,
+  ];
+  return lists.flat().filter((shape): shape is Extract<Shape, { kind: "fur" }> => shape.kind === "fur");
+}

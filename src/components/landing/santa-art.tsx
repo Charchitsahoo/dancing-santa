@@ -1,6 +1,4 @@
-"use client";
-
-import { createContext, useContext, useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ARM_LEFT,
   ARM_RIGHT,
@@ -17,11 +15,11 @@ import {
   SANTA_BOX,
   SHADOW,
   TEMPLE_HAIR,
-  furLayers,
   type Fill,
   type Shape,
 } from "@/features/santa/art";
 import { cn } from "@/lib/utils";
+import { clipId, furId, gradientId } from "./santa-ids";
 import type { DanceId } from "@/types/dance";
 
 interface SantaArtProps {
@@ -37,70 +35,82 @@ interface SantaArtProps {
  * Cartoon Santa as SVG, built from the same shape data (`features/santa/art`) that the studio
  * draws on a canvas. CSS classes move the parts; see the `.santa` rules in globals.css.
  */
-/** Gradient and clip-path ids must be unique per SVG on the page, so each figure gets its own prefix. */
-const IdPrefix = createContext("santa");
 
-export function SantaArt({ dance, playing = true, className, label }: SantaArtProps) {
-  const prefix = useId().replace(/[^a-zA-Z0-9]/g, "");
+/**
+ * The gradients that every `SantaArt` on a page shares. Render it once per page that shows a
+ * Santa, together with <SantaFur />. Defining them once (instead of inside each figure) keeps the
+ * page's HTML small. It is zero-sized, not `display: none`, because some browsers skip gradients
+ * defined in a hidden SVG.
+ */
+export function SantaDefs() {
   return (
-    <IdPrefix.Provider value={prefix}>
-      <svg
-        viewBox={`0 0 ${SANTA_BOX.width} ${SANTA_BOX.height}`}
-        className={cn("santa", className)}
-        data-dance={dance}
-        data-playing={playing}
-        role={label ? "img" : undefined}
-        aria-label={label}
-        aria-hidden={label ? undefined : true}
-        focusable="false"
-      >
-        <defs>
-          {Object.entries(GRADIENTS).map(([name, g]) => {
-            const stops = g.stops.map(([offset, color]) => <stop key={offset + color} offset={offset} stopColor={color} />);
-            return g.kind === "linear" ? (
-              <linearGradient key={name} id={`${prefix}-${name}`} gradientUnits="userSpaceOnUse" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2}>
-                {stops}
-              </linearGradient>
-            ) : (
-              <radialGradient key={name} id={`${prefix}-${name}`} gradientUnits="userSpaceOnUse" cx={g.cx} cy={g.cy} r={g.r}>
-                {stops}
-              </radialGradient>
-            );
-          })}
-        </defs>
+    <svg width="0" height="0" aria-hidden focusable="false" style={{ position: "absolute" }}>
+      <defs>
+        {Object.entries(GRADIENTS).map(([name, g]) => {
+          const stops = g.stops.map(([offset, color]) => <stop key={offset + color} offset={offset} stopColor={color} />);
+          return g.kind === "linear" ? (
+            <linearGradient key={name} id={gradientId(name)} gradientUnits="userSpaceOnUse" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2}>
+              {stops}
+            </linearGradient>
+          ) : (
+            <radialGradient key={name} id={gradientId(name)} gradientUnits="userSpaceOnUse" cx={g.cx} cy={g.cy} r={g.r}>
+              {stops}
+            </radialGradient>
+          );
+        })}
+      </defs>
+    </svg>
+  );
+}
 
-        <ShapeSvg shape={SHADOW} />
+/**
+ * Cartoon-free, shaded Santa as SVG, built from the same shape data (`features/santa/art`) that the
+ * studio draws on a canvas. CSS classes move the parts; see the `.santa` rules in globals.css.
+ * The page must also render <SantaDefs /> once, or the gradients and fur won't show.
+ */
+export function SantaArt({ dance, playing = true, className, label }: SantaArtProps) {
+  return (
+    <svg
+      viewBox={`0 0 ${SANTA_BOX.width} ${SANTA_BOX.height}`}
+      className={cn("santa", className)}
+      data-dance={dance}
+      data-playing={playing}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      focusable="false"
+    >
+      <ShapeSvg shape={SHADOW} />
 
-        <g className="santa-body">
-          <g className="santa-leg-l">
-            <Shapes list={LEG_LEFT} />
+      <g className="santa-body">
+        <g className="santa-leg-l">
+          <Shapes list={LEG_LEFT} />
+        </g>
+        <g className="santa-leg-r">
+          <Shapes list={LEG_RIGHT} />
+        </g>
+
+        <g className="santa-torso">
+          <g className="santa-arm-l">
+            <Shapes list={ARM_LEFT} />
           </g>
-          <g className="santa-leg-r">
-            <Shapes list={LEG_RIGHT} />
+          <g className="santa-arm-r">
+            <Shapes list={ARM_RIGHT} />
           </g>
+          <Shapes list={COAT} />
+          <Shapes list={COLLAR} />
 
-          <g className="santa-torso">
-            <g className="santa-arm-l">
-              <Shapes list={ARM_LEFT} />
-            </g>
-            <g className="santa-arm-r">
-              <Shapes list={ARM_RIGHT} />
-            </g>
-            <Shapes list={COAT} />
-            <Shapes list={COLLAR} />
-
-            <g className="santa-head">
-              <ShapeSvg shape={HEAD_SKIN()} />
-              <Shapes list={CARTOON_FACE} />
-              <Shapes list={TEMPLE_HAIR} />
-              <Shapes list={BEARD} />
-              <Shapes list={CARTOON_MUSTACHE} />
-              <Shapes list={HAT} />
-            </g>
+          <g className="santa-head">
+            <ShapeSvg shape={HEAD_SKIN()} />
+            <Shapes list={CARTOON_FACE} />
+            <Shapes list={TEMPLE_HAIR} />
+            <Shapes list={BEARD} />
+            <Shapes list={CARTOON_MUSTACHE} />
+            <Shapes list={HAT} />
           </g>
         </g>
-      </svg>
-    </IdPrefix.Provider>
+      </g>
+    </svg>
   );
 }
 
@@ -108,34 +118,20 @@ function Shapes({ list }: { list: readonly Shape[] }): ReactNode {
   return list.map((shape, i) => <ShapeSvg key={i} shape={shape} />);
 }
 
-function useFill() {
-  const prefix = useContext(IdPrefix);
-  return (fill: Fill | undefined): string | undefined =>
-    fill === undefined ? undefined : typeof fill === "string" ? fill : `url(#${prefix}-${fill.gradient})`;
-}
+const resolveFill = (fill: Fill | undefined): string | undefined =>
+  fill === undefined ? undefined : typeof fill === "string" ? fill : `url(#${gradientId(fill.gradient)})`;
 
 function ShapeSvg({ shape }: { shape: Shape }) {
-  const prefix = useContext(IdPrefix);
-  const resolve = useFill();
-
   if (shape.kind === "fur") {
-    const clipId = `${prefix}-clip-${shape.id}`;
     return (
-      <g opacity={shape.opacity}>
-        <clipPath id={clipId}>
-          <path d={shape.clip} />
-        </clipPath>
-        <g clipPath={`url(#${clipId})`} fill="none" strokeLinecap="round">
-          {furLayers(shape).map((layer, i) => (
-            <path key={i} d={layer.d} stroke={layer.color} strokeWidth={layer.width} opacity={layer.opacity} />
-          ))}
-        </g>
+      <g className="santa-fur" opacity={shape.opacity} clipPath={`url(#${clipId(shape.id)})`}>
+        <use href={`#${furId(shape.id)}`} />
       </g>
     );
   }
 
   const style = {
-    fill: resolve(shape.fill),
+    fill: resolveFill(shape.fill),
     stroke: shape.stroke,
     strokeWidth: shape.strokeWidth,
     opacity: shape.opacity,

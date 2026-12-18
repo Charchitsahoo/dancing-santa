@@ -329,7 +329,17 @@
   --ar-b: -130deg;
 }
 
-.santa[data-playing="false"] * {
+/* Fur is added after load (see SantaFur) and fades in. */
+.santa-fur {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+:root[data-fur="on"] .santa-fur {
+  opacity: 1;
+}
+
+.santa[data-playing="false"] *,
+[data-santa-paused="true"] .santa * {
   animation-play-state: paused !important;
 }
 

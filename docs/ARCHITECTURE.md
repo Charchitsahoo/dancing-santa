@@ -226,3 +226,23 @@ santa-dance-studio/
   video can never be shown. URLs are revoked on discard and on leaving `/create`.
 - Sharing: Web Share API with the file where the browser supports it (the button only appears
   then); otherwise download. Nothing is uploaded anywhere. No ImageKit, no server storage.
+
+## Phase 6: performance
+
+Measured first, then fixed. The realistic Santa made two things much heavier, and both were fixed.
+
+| Measure | Before | After |
+|---|---|---|
+| Landing HTML (gzip) | 267 KB | 24 KB |
+| Canvas frame cost at 720 px | 28-31 ms | 9-11 ms |
+| `npm run check` time | ~25 s | ~10 s |
+
+- **Sprite rig** (`features/santa/sprites.ts`): the rigid parts (legs, arms, body, head) are painted once
+  into offscreen canvases and stamped with `drawImage` each frame. Only the head is repainted, and only
+  when the face, skin tone or adjustment changes. The vector path remains as the fallback and for tests.
+- **Landing fur**: the fur strokes are defined once and reused with `<use>`. They are added after the page
+  is idle (`santa-fur.tsx`) and fade in, so first paint does not wait for them.
+- **Server-rendered Santa**: `SantaArt` has no hooks. The showcase receives it as a prop.
+- **Tests**: the audio sample check is one assertion instead of 400,000.
+- **Left alone on purpose**: React and Next account for about 155 KB gzip of the JavaScript, which is the
+  framework floor. MediaPipe (about 150 KB JS plus a 15 MB wasm file) and the video code load only when used.

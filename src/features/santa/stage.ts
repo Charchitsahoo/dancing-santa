@@ -3,7 +3,8 @@ import type { BackgroundId, DanceId } from "@/types/dance";
 import { createBackgroundPainter, STAGE, type BackgroundPainter } from "./backgrounds";
 import type { Ctx2D } from "./ctx";
 import { getPose } from "./dances";
-import { drawSanta, type SantaFace } from "./draw-santa";
+import { drawHead, drawSanta, type SantaFace } from "./draw-santa";
+import { PART_BOXES, paintBodySprites, paintSprite, type SantaSprites } from "./sprites";
 import { radialGlow } from "./backgrounds/helpers";
 
 export interface StageConfig {
@@ -46,6 +47,31 @@ export function createStageRenderer(pixelWidth: number, initial: StageConfig): S
   let paintedFor: BackgroundId | null = null;
   let layer: OffscreenCanvas | null = null;
 
+  // Santa's parts are painted once (see sprites.ts). They are drawn a little larger than on screen so
+  // they stay sharp when turned. The head is repainted only when the face or its adjustments change.
+  const pixelsPerUnit = pxScale * SANTA.scale * 1.5;
+  let body: Omit<SantaSprites, "head"> | null = null;
+  let head: { key: string; sprite: SantaSprites["head"] } | null = null;
+  const faceIds = new WeakMap<object, number>();
+  let nextFaceId = 1;
+
+  function headKey(face: SantaFace | null): string {
+    if (!face) return "cartoon";
+    let id = faceIds.get(face.sprite);
+    if (!id) faceIds.set(face.sprite, (id = nextFaceId++));
+    const a = face.adjustment;
+    return `${id}|${face.skinTone}|${a.offsetX}|${a.offsetY}|${a.scale}|${a.rotationDeg}`;
+  }
+
+  function getSprites(): SantaSprites {
+    body ??= paintBodySprites(pixelsPerUnit);
+    const key = headKey(config.face);
+    if (!head || head.key !== key) {
+      head = { key, sprite: paintSprite(PART_BOXES.head, pixelsPerUnit, (ctx) => drawHead(ctx, config.face ?? undefined)) };
+    }
+    return { ...body, head: head.sprite };
+  }
+
   function ensureLayer() {
     if (layer && paintedFor === config.backgroundId) return layer;
     layer ??= createLayer(width, height);
@@ -85,12 +111,16 @@ export function createStageRenderer(pixelWidth: number, initial: StageConfig): S
       ctx.translate(SANTA.centerX, SANTA.feetStageY);
       ctx.scale(SANTA.scale, SANTA.scale);
       ctx.translate(-160, -SANTA.feetArtY);
-      drawSanta(ctx, getPose(config.danceId, t), config.face ?? undefined);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      drawSanta(ctx, getPose(config.danceId, t), config.face ?? undefined, getSprites());
       ctx.restore();
     },
 
     dispose() {
       layer = null;
+      body = null;
+      head = null;
     },
   };
 }
