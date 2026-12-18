@@ -11,7 +11,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "postinstall": "node scripts/copy-mediapipe-assets.mjs"
+    "postinstall": "node scripts/copy-mediapipe-assets.mjs",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium",
+    "e2e:report": "playwright show-report",
+    "verify": "npm run check && npm run build && npm run e2e"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",
@@ -28,6 +32,7 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

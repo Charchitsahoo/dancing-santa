@@ -5,6 +5,8 @@ Photos are processed entirely in the browser and never uploaded.
 
 - Architecture and key decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Phase plan: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Testing: [docs/TESTING.md](docs/TESTING.md)
+- Deploying to Vercel: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## Requirements
 
@@ -32,6 +34,9 @@ Open http://localhost:3000.
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm test` | Unit tests (Vitest) |
 | `npm run check` | Typecheck, lint and test in one go |
+| `npm run e2e:install` | One-time: download the Chromium browser Playwright uses |
+| `npm run e2e` | End-to-end tests against a production build (builds and starts it for you) |
+| `npm run verify` | Everything: check, build and e2e. Run this before deploying |
 
 ## Adding shadcn/ui components
 

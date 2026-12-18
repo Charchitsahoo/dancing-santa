@@ -246,3 +246,10 @@ Measured first, then fixed. The realistic Santa made two things much heavier, an
 - **Tests**: the audio sample check is one assertion instead of 400,000.
 - **Left alone on purpose**: React and Next account for about 155 KB gzip of the JavaScript, which is the
   framework floor. MediaPipe (about 150 KB JS plus a 15 MB wasm file) and the video code load only when used.
+
+## Phase 7: testing and deployment
+
+- `e2e/` holds Playwright tests that run against a production build. See [TESTING.md](TESTING.md).
+- Added `src/app/not-found.tsx` and `src/app/error.tsx` so a bad link or an unexpected error never
+  shows a bare framework page.
+- `docs/DEPLOYMENT.md` is the Vercel guide. No environment variables are required.
