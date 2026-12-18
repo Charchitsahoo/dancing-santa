@@ -9,3 +9,8 @@ export interface ValidatedImage {
   /** The MIME type detected from the file's bytes, not from its name. */
   mime: AcceptedImageMime;
 }
+
+export interface ImageSize {
+  width: number;
+  height: number;
+}

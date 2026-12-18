@@ -1,0 +1,9 @@
+blaze_face_short_range.tflite
+
+This is MediaPipe's BlazeFace short-range face detection model
+(face_detection_short_range.tflite, from the @mediapipe/face_detection package),
+licensed under the Apache License 2.0 (see LICENSE.txt).
+
+Modification: standard TFLite metadata describing the input image
+(RGB, normalised with mean 127.5 and std 127.5) was added to the file so that it can be
+loaded by the MediaPipe Tasks FaceDetector. The model weights are unchanged.

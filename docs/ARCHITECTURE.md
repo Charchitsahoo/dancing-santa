@@ -185,3 +185,22 @@ santa-dance-studio/
 | @mediapipe/tasks-vision | 3 | Face detection |
 | mediabunny | 5 | MP4 muxing |
 | imagekit (server SDK) | 5, optional | Hosted share links |
+
+## Phase 3 decisions (what changed from the plan above)
+
+- **Detection runs on the main thread, not in a Web Worker.** One BlazeFace pass takes about
+  10 to 50 ms after the model is loaded, and WebAssembly compiles off-thread already, so the page
+  stays responsive. MediaPipe's loader also doesn't work cleanly in module workers. Workers are
+  kept for Phase 5, where rendering hundreds of frames genuinely needs one.
+- **Self-hosted model with metadata added.** MediaPipe Tasks needs input-normalisation metadata in
+  the model file. The official file is hosted on a Google storage domain, so the repo ships the same
+  BlazeFace short-range weights (Apache 2.0) with that metadata added. See `public/mediapipe/NOTICE.txt`.
+  The WebAssembly runtime is copied from `node_modules` on `npm install` (`scripts/copy-mediapipe-assets.mjs`).
+- **Small faces:** the short-range model misses faces smaller than about 10% of the frame. If the
+  first pass finds nothing, `detectFacesThorough` scans overlapping zoomed-in tiles. Tile results need
+  75% confidence because zoomed texture can score about 50% (a spoon reflection did in testing).
+- **Several faces:** a second face only counts if it is confident and at least 30% of the main face's
+  area. The user can also continue with the largest face.
+- **Session state** lives in `StudioProvider` in `app/create/layout.tsx`, so it survives moving between
+  steps. It's in memory only: leaving `/create` frees the photo URL and all bitmaps.
+- **Consent gates processing.** Unticking consent removes the photo immediately.

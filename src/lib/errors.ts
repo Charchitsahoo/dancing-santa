@@ -39,6 +39,10 @@ export const APP_ERRORS = {
     title: "Face detection couldn't start",
     message: "Check your connection and try again.",
   },
+  DETECTION_FAILED: {
+    title: "Face detection hit a snag",
+    message: "Please try again, or try a different photo.",
+  },
   RENDER_FAILED: {
     title: "Santa tripped over his boots",
     message: "Something went wrong while making the video. Please try again.",

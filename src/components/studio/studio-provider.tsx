@@ -1,0 +1,205 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  analyzePhoto,
+  createFaceSprite,
+  preloadFaceDetector,
+  type AnalysisStage,
+} from "@/features/face";
+import { isAbortError } from "@/lib/async";
+import type { AppErrorCode } from "@/lib/errors";
+import { validateImageFile } from "@/lib/validation/image-file";
+import type { DetectedFace } from "@/types/face";
+import type { ImageSize } from "@/types/media";
+
+export interface PhotoInfo {
+  name: string;
+  size: number;
+  /** Object URL for showing the photo. Revoked when the photo is cleared. */
+  previewUrl: string;
+}
+
+export type Analysis =
+  | { status: "idle" }
+  | { status: "working"; stage: "validating" | AnalysisStage }
+  | { status: "ready"; face: DetectedFace; sprite: ImageBitmap; bitmap: ImageBitmap; imageSize: ImageSize }
+  | {
+      status: "failed";
+      code: AppErrorCode;
+      faces: DetectedFace[];
+      imageSize: ImageSize | null;
+      bitmap: ImageBitmap | null;
+    };
+
+interface StudioContextValue {
+  consent: boolean;
+  photo: PhotoInfo | null;
+  analysis: Analysis;
+  setConsent: (value: boolean) => void;
+  selectFile: (file: File) => void;
+  retry: () => void;
+  /** After MULTIPLE_FACES: carry on with the largest face. */
+  acceptLargestFace: () => void;
+  clearPhoto: () => void;
+}
+
+const StudioContext = createContext<StudioContextValue | null>(null);
+
+export function useStudio(): StudioContextValue {
+  const value = useContext(StudioContext);
+  if (!value) throw new Error("useStudio must be used inside <StudioProvider>");
+  return value;
+}
+
+function bitmapsOf(a: Analysis): ImageBitmap[] {
+  if (a.status === "ready") return [a.bitmap, a.sprite];
+  if (a.status === "failed" && a.bitmap) return [a.bitmap];
+  return [];
+}
+
+/** Frees the GPU/CPU memory behind bitmaps that the next state no longer uses. */
+function release(prev: Analysis, next: Analysis | null) {
+  const keep = new Set(next ? bitmapsOf(next) : []);
+  for (const bitmap of bitmapsOf(prev)) if (!keep.has(bitmap)) bitmap.close();
+}
+
+/**
+ * The studio's in-memory session: consent, the chosen photo and what we found in it.
+ * Lives in the /create layout, so it survives moving between steps and disappears when the
+ * visitor leaves. Nothing is written to storage or sent anywhere.
+ */
+export function StudioProvider({ children }: { children: ReactNode }) {
+  const [consent, setConsentState] = useState(false);
+  const [photo, setPhoto] = useState<PhotoInfo | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis>({ status: "idle" });
+
+  const consentRef = useRef(false);
+  const photoRef = useRef<PhotoInfo | null>(null);
+  const analysisRef = useRef<Analysis>({ status: "idle" });
+  const fileRef = useRef<File | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const commitAnalysis = useCallback((next: Analysis) => {
+    release(analysisRef.current, next);
+    analysisRef.current = next;
+    setAnalysis(next);
+  }, []);
+
+  const commitPhoto = useCallback((next: PhotoInfo | null) => {
+    if (photoRef.current) URL.revokeObjectURL(photoRef.current.previewUrl);
+    photoRef.current = next;
+    setPhoto(next);
+  }, []);
+
+  const clearPhoto = useCallback(() => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    fileRef.current = null;
+    commitPhoto(null);
+    commitAnalysis({ status: "idle" });
+  }, [commitAnalysis, commitPhoto]);
+
+  const selectFile = useCallback(
+    async (file: File) => {
+      if (!consentRef.current) return;
+
+      controllerRef.current?.abort();
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      const { signal } = controller;
+
+      commitAnalysis({ status: "working", stage: "validating" });
+
+      const validation = await validateImageFile(file);
+      if (signal.aborted) return;
+      if (!validation.ok) {
+        fileRef.current = null;
+        commitPhoto(null);
+        commitAnalysis({ status: "failed", code: validation.code, faces: [], imageSize: null, bitmap: null });
+        return;
+      }
+
+      fileRef.current = file;
+      commitPhoto({ name: file.name, size: file.size, previewUrl: URL.createObjectURL(file) });
+
+      let outcome;
+      try {
+        outcome = await analyzePhoto(file, {
+          signal,
+          onStage: (stage) => {
+            if (!signal.aborted) commitAnalysis({ status: "working", stage });
+          },
+        });
+      } catch (error) {
+        if (!isAbortError(error)) throw error;
+        return;
+      }
+
+      if (signal.aborted) {
+        // A newer photo replaced this one while it was processing: just free its memory.
+        release(outcome, null);
+        return;
+      }
+      commitAnalysis(outcome);
+    },
+    [commitAnalysis, commitPhoto],
+  );
+
+  const retry = useCallback(() => {
+    if (fileRef.current) void selectFile(fileRef.current);
+  }, [selectFile]);
+
+  const acceptLargestFace = useCallback(() => {
+    const current = analysisRef.current;
+    if (current.status !== "failed" || current.code !== "MULTIPLE_FACES" || !current.bitmap) return;
+    const face = current.faces[0];
+    try {
+      const sprite = createFaceSprite(current.bitmap, face);
+      commitAnalysis({
+        status: "ready",
+        face,
+        sprite,
+        bitmap: current.bitmap,
+        imageSize: current.imageSize ?? { width: current.bitmap.width, height: current.bitmap.height },
+      });
+    } catch {
+      commitAnalysis({ ...current, code: "DETECTION_FAILED", faces: [] });
+    }
+  }, [commitAnalysis]);
+
+  const setConsent = useCallback(
+    (value: boolean) => {
+      consentRef.current = value;
+      setConsentState(value);
+      if (value) preloadFaceDetector();
+      else clearPhoto(); // Withdrawing consent removes the photo right away.
+    },
+    [clearPhoto],
+  );
+
+  // On leaving /create: stop work and free the photo and bitmaps.
+  useEffect(() => {
+    return () => {
+      controllerRef.current?.abort();
+      if (photoRef.current) URL.revokeObjectURL(photoRef.current.previewUrl);
+      release(analysisRef.current, null);
+    };
+  }, []);
+
+  const value = useMemo<StudioContextValue>(
+    () => ({ consent, photo, analysis, setConsent, selectFile, retry, acceptLargestFace, clearPhoto }),
+    [consent, photo, analysis, setConsent, selectFile, retry, acceptLargestFace, clearPhoto],
+  );
+
+  return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
+}
