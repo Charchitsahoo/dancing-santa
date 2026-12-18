@@ -20,12 +20,21 @@ export function SurpriseButton() {
       >
         <span aria-hidden className="surprise-ring" />
         <span aria-hidden className="surprise-ring surprise-ring-2" />
-        <span className="surprise-label">{on ? "BACK TO NORMAL" : "SANTA SURPRISE 🎅"}</span>
+        <span className="surprise-label">{on ? "Back to normal" : "Santa Surprise 🎅"}</span>
         <span aria-hidden className="surprise-sheen" />
       </button>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {on ? "Press to return to the regular page." : "Press for a Christmas show with music, fireworks and a special dance."}
-      </p>
     </div>
+  );
+}
+
+/** One-line caption that sits under the hero button row. */
+export function SurpriseHint() {
+  const { mode } = useSyncExternalStore(subscribeMagicState, getMagicState, getMagicState);
+  return (
+    <p className="mt-3 text-sm text-muted-foreground">
+      {mode === "surprise"
+        ? "Press to return to the regular page."
+        : "Santa Surprise: a Christmas show with music, fireworks and a special dance."}
+    </p>
   );
 }

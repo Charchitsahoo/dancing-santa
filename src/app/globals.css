@@ -775,7 +775,7 @@ html[data-magic="surprise"] .tap-hint {
 
 /* --- the SANTA SURPRISE button --- */
 .surprise-wrap {
-  margin-top: 1.9rem;
+  display: flex;
 }
 .surprise-btn {
   position: relative;
@@ -783,11 +783,13 @@ html[data-magic="surprise"] .tap-hint {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 1.1rem 2.2rem;
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 1.5rem;
   border-radius: 9999px;
   font-weight: 800;
-  letter-spacing: 0.07em;
-  font-size: clamp(1rem, 2.8vw, 1.22rem);
+  letter-spacing: 0.02em;
+  font-size: 1rem;
   color: #2b0a10;
   cursor: pointer;
   background: linear-gradient(120deg, #ffd166, #ff8a5c 40%, #ff4d5e 65%, #ffd166);
@@ -797,7 +799,7 @@ html[data-magic="surprise"] .tap-hint {
   transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.3s ease;
 }
 .surprise-btn:hover {
-  transform: translateY(-3px) scale(1.04);
+  transform: translateY(-2px) scale(1.02);
   box-shadow: 0 16px 44px rgb(255 77 94 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.55) inset, 0 0 60px rgb(255 200 90 / 0.5);
 }
 .surprise-btn:active {
@@ -818,6 +820,7 @@ html[data-magic="surprise"] .tap-hint {
   z-index: 1;
 }
 .surprise-ring {
+  display: none; /* rings spilled outside the button and broke the row alignment */
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -1117,14 +1120,3 @@ html[data-magic="surprise"] .aurora {
   transition: opacity 1s ease;
 }
 
-/* Phones: the three hero buttons share one width. */
-@media (max-width: 639px) {
-  .surprise-wrap {
-    margin-top: 0.75rem;
-  }
-  .surprise-btn {
-    display: flex;
-    width: 100%;
-    padding-block: 1rem;
-  }
-}

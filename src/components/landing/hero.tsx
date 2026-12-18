@@ -6,7 +6,7 @@ import { HeroWinter } from "@/components/effects/hero-winter";
 import { StringLights } from "@/components/effects/string-lights";
 import { Button } from "@/components/ui/button";
 import { HeroSanta } from "@/components/magic/hero-santa";
-import { SurpriseButton } from "@/components/magic/surprise-button";
+import { SurpriseButton, SurpriseHint } from "@/components/magic/surprise-button";
 
 /** Mostly CSS motion. The only script is a tiny pointer-parallax wrapper (skipped on touch and reduced motion). */
 export function Hero() {
@@ -50,22 +50,22 @@ export function Hero() {
           </p>
 
           <div
-            className="rise-in mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+            className="rise-in mt-8 max-w-xl"
             style={{ "--rise-delay": "0.24s" } as CSSProperties}
           >
-            <Button asChild size="lg" variant="gold" className="w-full sm:w-auto">
-              <Link href="/create">
-                Create Your Dancing Santa
-                <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-              <Link href="/#dances">See the dances</Link>
-            </Button>
-          </div>
-
-          <div className="rise-in" style={{ "--rise-delay": "0.32s" } as CSSProperties}>
-            <SurpriseButton />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Button asChild size="lg" variant="gold" className="h-14 w-full text-base sm:col-span-2">
+                <Link href="/create">
+                  Create Your Dancing Santa
+                  <ArrowRight aria-hidden />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-14 w-full text-base">
+                <Link href="/#dances">See the dances</Link>
+              </Button>
+              <SurpriseButton />
+            </div>
+            <SurpriseHint />
           </div>
         </div>
 

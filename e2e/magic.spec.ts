@@ -19,7 +19,7 @@ test.describe("magic effects", () => {
   });
 
   test("SANTA SURPRISE runs the show, ends on MERRY CHRISTMAS and returns to normal", async ({ page }) => {
-    await page.getByRole("button", { name: /SANTA SURPRISE/ }).click();
+    await page.getByRole("button", { name: /santa surprise/i }).click();
     await expect(html(page)).toHaveAttribute("data-magic", "surprise");
     await expect(page.getByRole("button", { name: /Back to normal/ }).first()).toBeVisible();
     await expect(page.locator(".merry")).toHaveCount(0);
@@ -30,18 +30,18 @@ test.describe("magic effects", () => {
     await page.getByRole("button", { name: /Back to normal/ }).last().click();
     await expect(html(page)).toHaveAttribute("data-magic", "normal");
     await expect(page.locator(".merry")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /SANTA SURPRISE/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /santa surprise/i })).toBeVisible();
   });
 
   test("Escape leaves Surprise mode", async ({ page }) => {
-    await page.getByRole("button", { name: /SANTA SURPRISE/ }).click();
+    await page.getByRole("button", { name: /santa surprise/i }).click();
     await expect(html(page)).toHaveAttribute("data-magic", "surprise");
     await page.keyboard.press("Escape");
     await expect(html(page)).toHaveAttribute("data-magic", "normal");
   });
 
   test("the effect layers never block clicks on the page", async ({ page }) => {
-    await page.getByRole("button", { name: /SANTA SURPRISE/ }).click();
+    await page.getByRole("button", { name: /santa surprise/i }).click();
     await page.waitForTimeout(1500);
     for (const sel of [".surprise-btn", 'a[href="/create"]']) {
       const blocked = await page.evaluate((s) => {
@@ -74,7 +74,7 @@ test.describe("magic effects", () => {
   });
 
   test("effects do not leak: leaving Surprise mode stops its timers", async ({ page }) => {
-    await page.getByRole("button", { name: /SANTA SURPRISE/ }).click();
+    await page.getByRole("button", { name: /santa surprise/i }).click();
     await page.keyboard.press("Escape");
     // wait past the point where the finale would have fired
     await page.waitForTimeout(11_000);
@@ -88,7 +88,7 @@ test.describe("reduced motion", () => {
 
   test("the show still works, calmly, and no effect canvas animates", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /SANTA SURPRISE/ }).click();
+    await page.getByRole("button", { name: /santa surprise/i }).click();
     await expect(html(page)).toHaveAttribute("data-magic", "surprise");
     await expect(page.locator(".merry")).toBeVisible({ timeout: 15_000 });
     // the fireworks canvas is never drawn on
