@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Pause, Play, RotateCcw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Clapperboard, Pause, Play, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BACKGROUNDS } from "@/config/backgrounds";
@@ -17,7 +18,9 @@ import { useStudio } from "./studio-provider";
 /** Step 3: backgrounds, dance and face adjustment, with a live preview. */
 export function CustomizeStep() {
   const ready = useRequireFace();
-  const { composition, setDance, setBackground, setFaceAdjustment, resetFaceAdjustment } = useStudio();
+  const { composition, video, generateVideo, setDance, setBackground, setFaceAdjustment, resetFaceAdjustment } =
+    useStudio();
+  const router = useRouter();
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
 
@@ -156,11 +159,22 @@ export function CustomizeStep() {
               Back to dances
             </Link>
           </Button>
-          <Button variant="gold" disabled aria-describedby="make-video-note" className="sm:ml-auto">
+          <Button
+            variant="gold"
+            size="lg"
+            className="sm:ml-auto"
+            aria-describedby="make-video-note"
+            onClick={() => {
+              // A video that already matches these settings is reused instead of made again.
+              if (video.status !== "done") generateVideo();
+              router.push("/create/result");
+            }}
+          >
+            <Clapperboard aria-hidden />
             Make my video
           </Button>
           <p id="make-video-note" className="w-full text-sm text-muted-foreground sm:text-right">
-            Video export is the next thing we&rsquo;re building.
+            Made on your device in under a minute. Keep this tab open while it works.
           </p>
         </div>
       </div>

@@ -22,12 +22,16 @@ export interface RenderedVideo {
   width: number;
   height: number;
   durationSec: number;
+  /** False when this browser can't encode audio, so the video is silent. */
+  hasAudio: boolean;
 }
 
 export interface GenerateVideoInput {
   composition: CompositionSettings;
   /** The prepared, masked face image (see Phase 3). */
   faceSprite: ImageBitmap;
+  /** The person's skin tone, from the same step. */
+  skinTone: string;
 }
 
 export interface GenerateVideoOptions {

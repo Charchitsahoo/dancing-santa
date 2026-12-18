@@ -204,3 +204,25 @@ santa-dance-studio/
 - **Session state** lives in `StudioProvider` in `app/create/layout.tsx`, so it survives moving between
   steps. It's in memory only: leaving `/create` frees the photo URL and all bitmaps.
 - **Consent gates processing.** Unticking consent removes the photo immediately.
+
+## Phase 5: video generation
+
+- `src/features/video/encode.ts` renders every frame with the same `createStageRenderer` the preview
+  uses, so the video matches what you saw. Frames go to a WebCodecs H.264 encoder, and
+  [Mediabunny](https://mediabunny.dev) (MPL-2.0) packs them into an MP4 in memory. Output is
+  720x1280, 30 fps, 4 Mbps.
+- It runs in a **module Web Worker** (`render-worker.ts`) on an `OffscreenCanvas`; the page stays
+  at 60 fps while it works. `local-provider.ts` is the page-side half: it hands the worker a
+  *copy* of the face sprite (the preview keeps its own), reports progress, and **cancels by
+  terminating the worker**. A 3-minute timeout means nothing spins forever.
+- The provider is loaded with a dynamic `import()` only when "Make my video" is pressed, so the
+  video code is never downloaded by anyone who only browses.
+- **Soundtrack** (`audio.ts`): synthesized in plain JavaScript (drums, bass, bell notes; one groove
+  per dance, all original), because the Web Audio API does not exist in workers. It is encoded as
+  AAC; if the browser has no AAC encoder, Opus-in-MP4 is used; if neither exists the video is
+  silent and the result page says so.
+- Studio state (`StudioProvider`) holds the video and its object URL. Any change to the photo,
+  dance, background or face adjustment discards it (and aborts a running render), so a stale
+  video can never be shown. URLs are revoked on discard and on leaving `/create`.
+- Sharing: Web Share API with the file where the browser supports it (the button only appears
+  then); otherwise download. Nothing is uploaded anywhere. No ImageKit, no server storage.

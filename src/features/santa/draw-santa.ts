@@ -8,12 +8,15 @@ import {
   CARTOON_FACE,
   CARTOON_MUSTACHE,
   COAT,
+  COLLAR,
+  FACE_SHADE,
   HAT,
   HEAD_SKIN,
   LEG_LEFT,
   LEG_RIGHT,
   PIVOTS,
   SHADOW,
+  TEMPLE_HAIR,
 } from "./art";
 import { drawShape, drawShapes } from "./draw-shapes";
 import { faceDrawTransform } from "./face-placement";
@@ -76,6 +79,7 @@ export function drawSanta(ctx: Ctx2D, pose: Pose, face?: SantaFace): void {
   ctx.restore();
 
   drawShapes(ctx, COAT);
+  drawShapes(ctx, COLLAR);
 
   rotateAbout(ctx, pose.headTilt, PIVOTS.head);
   drawHead(ctx, face);
@@ -96,10 +100,13 @@ function drawHead(ctx: Ctx2D, face?: SantaFace) {
     // Draw so the sprite's eye midpoint sits on the origin.
     ctx.drawImage(face.sprite, -FACE_SPRITE.eyeMidX * size, -FACE_SPRITE.eyeMidY * size, size, size);
     ctx.restore();
-    drawShape(ctx, BEARD);
+    drawShapes(ctx, FACE_SHADE);
+    drawShapes(ctx, TEMPLE_HAIR);
+    drawShapes(ctx, BEARD);
   } else {
     drawShapes(ctx, CARTOON_FACE);
-    drawShape(ctx, BEARD);
+    drawShapes(ctx, TEMPLE_HAIR);
+    drawShapes(ctx, BEARD);
     drawShapes(ctx, CARTOON_MUSTACHE);
   }
   drawShapes(ctx, HAT);

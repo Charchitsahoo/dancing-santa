@@ -18,12 +18,13 @@ import {
   type AnalysisStage,
 } from "@/features/face";
 import { isAbortError } from "@/lib/async";
+import { toAppErrorCode } from "@/lib/errors";
 import type { AppErrorCode } from "@/lib/errors";
 import { validateImageFile } from "@/lib/validation/image-file";
 import { DEFAULT_BACKGROUND_ID } from "@/config/backgrounds";
 import type { BackgroundId, DanceId } from "@/types/dance";
 import { NEUTRAL_FACE_ADJUSTMENT, type DetectedFace, type FaceAdjustment } from "@/types/face";
-import type { CompositionSettings } from "@/types/render";
+import type { CompositionSettings, RenderedVideo, RenderStage } from "@/types/render";
 import type { ImageSize } from "@/types/media";
 
 export interface PhotoInfo {
@@ -53,12 +54,24 @@ export type Analysis =
       bitmap: ImageBitmap | null;
     };
 
+export type VideoState =
+  | { status: "idle" }
+  | { status: "working"; stage: RenderStage; progress: number }
+  | { status: "done"; video: RenderedVideo; url: string; fileName: string }
+  | { status: "failed"; code: AppErrorCode };
+
 interface StudioContextValue {
   consent: boolean;
   photo: PhotoInfo | null;
   analysis: Analysis;
   /** The choices made on the dance and customize steps. */
   composition: CompositionSettings;
+  /** The finished (or in-progress) video. Cleared whenever the photo or any setting changes. */
+  video: VideoState;
+  /** Starts making the video from the current photo and settings. */
+  generateVideo: () => void;
+  /** Stops a video that is being made. */
+  cancelVideo: () => void;
   setDance: (id: DanceId) => void;
   setBackground: (id: BackgroundId) => void;
   setFaceAdjustment: (patch: Partial<FaceAdjustment>) => void;
@@ -107,12 +120,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [photo, setPhoto] = useState<PhotoInfo | null>(null);
   const [analysis, setAnalysis] = useState<Analysis>({ status: "idle" });
   const [composition, setComposition] = useState<CompositionSettings>(DEFAULT_COMPOSITION);
+  const [video, setVideo] = useState<VideoState>({ status: "idle" });
 
   const consentRef = useRef(false);
   const photoRef = useRef<PhotoInfo | null>(null);
   const analysisRef = useRef<Analysis>({ status: "idle" });
   const fileRef = useRef<File | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const videoRef = useRef<VideoState>({ status: "idle" });
+  const videoControllerRef = useRef<AbortController | null>(null);
+
+  const commitVideo = useCallback((next: VideoState) => {
+    const prev = videoRef.current;
+    if (prev.status === "done" && !(next.status === "done" && next.url === prev.url)) URL.revokeObjectURL(prev.url);
+    videoRef.current = next;
+    setVideo(next);
+  }, []);
+
+  /** Stops any running render and forgets the finished video (its object URL is revoked). */
+  const discardVideo = useCallback(() => {
+    videoControllerRef.current?.abort();
+    videoControllerRef.current = null;
+    if (videoRef.current.status !== "idle") commitVideo({ status: "idle" });
+  }, [commitVideo]);
 
   const commitAnalysis = useCallback((next: Analysis) => {
     const prev = analysisRef.current;
@@ -120,10 +150,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     if (next.status === "ready" && (prev.status !== "ready" || prev.sprite !== next.sprite)) {
       setComposition((c) => ({ ...c, faceAdjustment: NEUTRAL_FACE_ADJUSTMENT }));
     }
+    if (prev !== next && (prev.status === "ready" || next.status === "ready")) discardVideo();
     release(prev, next);
     analysisRef.current = next;
     setAnalysis(next);
-  }, []);
+  }, [discardVideo]);
 
   const commitPhoto = useCallback((next: PhotoInfo | null) => {
     if (photoRef.current) URL.revokeObjectURL(photoRef.current.previewUrl);
@@ -135,9 +166,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     controllerRef.current?.abort();
     controllerRef.current = null;
     fileRef.current = null;
+    discardVideo();
     commitPhoto(null);
     commitAnalysis({ status: "idle" });
-  }, [commitAnalysis, commitPhoto]);
+  }, [commitAnalysis, commitPhoto, discardVideo]);
 
   const selectFile = useCallback(
     async (file: File) => {
@@ -208,17 +240,72 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     }
   }, [commitAnalysis]);
 
-  const setDance = useCallback((danceId: DanceId) => setComposition((c) => ({ ...c, danceId })), []);
-  const setBackground = useCallback((backgroundId: BackgroundId) => setComposition((c) => ({ ...c, backgroundId })), []);
+  // Any change to what the video would show makes an existing video out of date, so it is dropped.
+  const setDance = useCallback(
+    (danceId: DanceId) => {
+      discardVideo();
+      setComposition((c) => ({ ...c, danceId }));
+    },
+    [discardVideo],
+  );
+  const setBackground = useCallback(
+    (backgroundId: BackgroundId) => {
+      discardVideo();
+      setComposition((c) => ({ ...c, backgroundId }));
+    },
+    [discardVideo],
+  );
   const setFaceAdjustment = useCallback(
-    (patch: Partial<FaceAdjustment>) =>
-      setComposition((c) => ({ ...c, faceAdjustment: { ...c.faceAdjustment, ...patch } })),
-    [],
+    (patch: Partial<FaceAdjustment>) => {
+      discardVideo();
+      setComposition((c) => ({ ...c, faceAdjustment: { ...c.faceAdjustment, ...patch } }));
+    },
+    [discardVideo],
   );
-  const resetFaceAdjustment = useCallback(
-    () => setComposition((c) => ({ ...c, faceAdjustment: NEUTRAL_FACE_ADJUSTMENT })),
-    [],
-  );
+  const resetFaceAdjustment = useCallback(() => {
+    discardVideo();
+    setComposition((c) => ({ ...c, faceAdjustment: NEUTRAL_FACE_ADJUSTMENT }));
+  }, [discardVideo]);
+
+  const generateVideo = useCallback(() => {
+    const current = analysisRef.current;
+    if (current.status !== "ready" || videoRef.current.status === "working") return;
+
+    videoControllerRef.current?.abort();
+    const controller = new AbortController();
+    videoControllerRef.current = controller;
+    commitVideo({ status: "working", stage: "preparing", progress: 0 });
+
+    void (async () => {
+      try {
+        // Loaded on demand: the studio's other pages never download the video code.
+        const { localVideoProvider } = await import("@/features/video/local-provider");
+        const result = await localVideoProvider.generate(
+          { composition, faceSprite: current.sprite, skinTone: current.skinTone },
+          {
+            signal: controller.signal,
+            onProgress: ({ stage, progress }) => {
+              if (!controller.signal.aborted) commitVideo({ status: "working", stage, progress });
+            },
+          },
+        );
+        if (controller.signal.aborted) return;
+        videoControllerRef.current = null;
+        commitVideo({
+          status: "done",
+          video: result,
+          url: URL.createObjectURL(result.blob),
+          fileName: `santa-dance-${composition.danceId}.mp4`,
+        });
+      } catch (error) {
+        if (controller.signal.aborted || isAbortError(error)) return;
+        videoControllerRef.current = null;
+        commitVideo({ status: "failed", code: toAppErrorCode(error, "RENDER_FAILED") });
+      }
+    })();
+  }, [commitVideo, composition]);
+
+  const cancelVideo = useCallback(() => discardVideo(), [discardVideo]);
 
   const setConsent = useCallback(
     (value: boolean) => {
@@ -234,6 +321,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return () => {
       controllerRef.current?.abort();
+      videoControllerRef.current?.abort();
+      if (videoRef.current.status === "done") URL.revokeObjectURL(videoRef.current.url);
       if (photoRef.current) URL.revokeObjectURL(photoRef.current.previewUrl);
       release(analysisRef.current, null);
     };
@@ -245,6 +334,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       photo,
       analysis,
       composition,
+      video,
+      generateVideo,
+      cancelVideo,
       setDance,
       setBackground,
       setFaceAdjustment,
@@ -260,6 +352,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       photo,
       analysis,
       composition,
+      video,
+      generateVideo,
+      cancelVideo,
       setDance,
       setBackground,
       setFaceAdjustment,
