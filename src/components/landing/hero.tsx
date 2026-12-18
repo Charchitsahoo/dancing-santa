@@ -1,19 +1,22 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
+import { HeroParallax } from "@/components/effects/hero-parallax";
+import { HeroWinter } from "@/components/effects/hero-winter";
 import { StringLights } from "@/components/effects/string-lights";
 import { Button } from "@/components/ui/button";
 import { SantaArt } from "./santa-art";
 
-/** Server Component: all motion here is CSS, so the hero ships no JavaScript of its own. */
+/** Mostly CSS motion. The only script is a tiny pointer-parallax wrapper (skipped on touch and reduced motion). */
 export function Hero() {
   return (
-    <section className="relative isolate overflow-hidden">
+    <HeroParallax className="relative isolate overflow-hidden">
       {/* Cinematic backdrop: warm red glow behind Santa, cool green falloff, soft vignette. */}
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_72%_42%,rgb(215_38_61/0.34),transparent_70%),radial-gradient(70%_60%_at_15%_10%,rgb(42_104_73/0.5),transparent_65%),linear-gradient(180deg,#0b2018_0%,#06140e_85%)]"
       />
+      <HeroWinter />
       <StringLights className="absolute inset-x-0 top-0 -z-0 mt-[4.25rem]" />
 
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-28 md:grid-cols-[1.1fr_0.9fr] md:pb-28 md:pt-32">
@@ -32,7 +35,7 @@ export function Hero() {
           >
             Your Face.
             <br />
-            <span className="bg-gradient-to-r from-berry-400 via-gold-300 to-berry-400 bg-clip-text text-transparent">
+            <span className="shimmer-text bg-gradient-to-r from-berry-400 via-gold-300 to-berry-400 bg-clip-text text-transparent">
               Santa&rsquo;s Moves.
             </span>
           </h1>
@@ -61,6 +64,7 @@ export function Hero() {
           </div>
         </div>
 
+        <div style={{ transform: "translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 9px), 0) rotate(calc(var(--px, 0) * 1.4deg))" }}>
         <div
           className="rise-in relative mx-auto w-full max-w-sm"
           style={{ "--rise-delay": "0.2s" } as CSSProperties}
@@ -82,7 +86,8 @@ export function Hero() {
             Your face here
           </p>
         </div>
+        </div>
       </div>
-    </section>
+    </HeroParallax>
   );
 }
