@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { CropEditor } from "./crop-editor";
 import { CropPreview } from "./crop-preview";
 import { ErrorNotice } from "./error-notice";
+import { Panel } from "./panel";
 import { useStudio, type PhotoInfo } from "./studio-provider";
 
 const STAGE_TEXT = {
@@ -33,6 +34,7 @@ export function PhotoReview({ photo }: { photo: PhotoInfo }) {
 
   if (analysis.status === "failed") {
     return (
+      <div className="mx-auto w-full max-w-2xl">
       <ErrorNotice code={analysis.code}>
         {RETRYABLE.has(analysis.code) && (
           <Button variant="gold" onClick={retry}>
@@ -43,28 +45,29 @@ export function PhotoReview({ photo }: { photo: PhotoInfo }) {
           Choose a different photo
         </Button>
       </ErrorNotice>
+      </div>
     );
   }
 
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-6 md:grid-cols-[1.2fr_0.8fr]">
-        <figure className="grid gap-3">
-          <div className="relative mx-auto aspect-[4/3] max-h-[30rem] w-full overflow-hidden rounded-2xl bg-forest-900">
-            {/* A plain <img> on purpose: this is a local blob: URL, which next/image can't optimize. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.previewUrl} alt="The photo you chose" className="size-full object-contain" />
-            <ScanEffect />
-          </div>
-          <figcaption className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-            <span className="truncate">{photo.name}</span>
-            <span className="shrink-0 tabular-nums">{formatBytes(photo.size)}</span>
-          </figcaption>
-        </figure>
+    <div className="mx-auto w-full max-w-3xl">
+      <Panel>
+        <div className="grid items-center gap-6 md:grid-cols-[1.1fr_0.9fr]">
+          <figure className="grid gap-3">
+            <div className="relative mx-auto aspect-[4/3] max-h-[24rem] w-full overflow-hidden rounded-2xl bg-forest-950 ring-1 ring-snow/10">
+              {/* A plain <img> on purpose: this is a local blob: URL, which next/image can't optimize. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo.previewUrl} alt="The photo you chose" className="size-full object-contain" />
+              <ScanEffect />
+            </div>
+            <figcaption className="flex items-center justify-between gap-3 text-xs text-muted-foreground sm:text-sm">
+              <span className="truncate">{photo.name}</span>
+              <span className="shrink-0 tabular-nums">{formatBytes(photo.size)}</span>
+            </figcaption>
+          </figure>
 
-        <div className="grid content-start gap-4">
           {analysis.status === "working" && (
-            <div aria-live="polite" className="rounded-xl border border-snow/10 bg-forest-900/70 p-5">
+            <div aria-live="polite" className="rounded-2xl border border-snow/10 bg-forest-950/50 p-5">
               <p className="flex items-center gap-2 font-semibold">
                 <LoaderCircle className="size-5 shrink-0 animate-spin text-gold-400" aria-hidden />
                 {STAGE_TEXT[analysis.stage]}
@@ -82,13 +85,13 @@ export function PhotoReview({ photo }: { photo: PhotoInfo }) {
             </div>
           )}
         </div>
-      </div>
-      <div>
-        <Button variant="outline" onClick={clearPhoto}>
-          <Trash2 aria-hidden />
-          Clear photo
-        </Button>
-      </div>
+        <div className="mt-6 flex justify-center">
+          <Button variant="outline" className="h-12 px-6" onClick={clearPhoto}>
+            <Trash2 aria-hidden />
+            Clear photo
+          </Button>
+        </div>
+      </Panel>
     </div>
   );
 }

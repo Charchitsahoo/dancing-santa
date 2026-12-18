@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { StudioHeading } from "@/components/studio/studio-heading";
 import { DanceStep } from "@/components/studio/dance-step";
 
 export const metadata: Metadata = {
@@ -9,10 +10,9 @@ export const metadata: Metadata = {
 export default function DancePage() {
   return (
     <>
-      <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">Pick a dance</h1>
-      <p className="mb-8 mt-3 max-w-xl text-lg text-muted-foreground">
+      <StudioHeading title="Pick a dance">
         That&rsquo;s your face on the dancing Santa. Choose the moves.
-      </p>
+      </StudioHeading>
       <DanceStep />
     </>
   );

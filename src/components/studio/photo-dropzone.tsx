@@ -40,7 +40,7 @@ export function PhotoDropzone({ disabled, disabledReason, onSelect }: PhotoDropz
       }}
       onDrop={handleDrop}
       className={cn(
-        "flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors sm:py-16",
+        "flex flex-col items-center gap-5 rounded-3xl border-2 border-dashed px-6 py-12 text-center transition-colors sm:px-10 sm:py-20",
         disabled ? "border-snow/10 bg-snow/[0.02]" : "border-snow/25 bg-snow/[0.04]",
         dragging && "border-gold-400 bg-gold-400/10",
       )}
@@ -48,18 +48,18 @@ export function PhotoDropzone({ disabled, disabledReason, onSelect }: PhotoDropz
       <span
         aria-hidden
         className={cn(
-          "grid size-16 place-items-center rounded-full bg-berry-500/15 text-berry-400 ring-1 ring-berry-400/30",
+          "grid size-20 place-items-center rounded-full bg-berry-500/15 text-berry-400 ring-1 ring-berry-400/30",
           disabled && "opacity-50",
         )}
       >
-        <ImagePlus className="size-8" />
+        <ImagePlus className="size-9" />
       </span>
 
       <div>
-        <p className={cn("text-xl font-semibold", disabled && "text-muted-foreground")}>
+        <p className={cn("text-2xl font-semibold", disabled && "text-muted-foreground")}>
           {dragging ? "Drop it here" : "Drag a photo here"}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-sm text-pretty text-sm text-muted-foreground sm:text-base">
           {disabled && disabledReason
             ? disabledReason
             : `JPG, PNG or WebP, up to ${UPLOAD_LIMITS.maxBytes / (1024 * 1024)} MB. A clear, front-facing photo works best. Group photo? You can pick your face next.`}
@@ -81,7 +81,7 @@ export function PhotoDropzone({ disabled, disabledReason, onSelect }: PhotoDropz
           if (file) onSelect(file);
         }}
       />
-      <Button type="button" variant="gold" size="lg" disabled={disabled} onClick={() => inputRef.current?.click()}>
+      <Button type="button" variant={disabled ? "outline" : "gold"} className="h-12 px-8 text-base" disabled={disabled} onClick={() => inputRef.current?.click()}>
         Browse files
       </Button>
     </div>

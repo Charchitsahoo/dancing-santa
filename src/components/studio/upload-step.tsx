@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { Crop, LoaderCircle, ScanFace, Sun } from "lucide-react";
 import { BrowserSupport } from "@/components/system/browser-support";
 import { useBrowserCapabilities } from "@/hooks/use-browser-capabilities";
 import { ConsentCheckbox } from "./consent-checkbox";
@@ -21,28 +21,38 @@ export function UploadStep() {
 
   const validating = analysis.status === "working" && !photo;
 
-  return (
-    <div className="grid gap-6">
-      <ConsentCheckbox checked={consent} onChange={setConsent} />
+  // Once a photo is chosen, the review screens (preview, crop editor) take the full width.
+  if (photo) return <PhotoReview photo={photo} />;
 
-      {photo ? (
-        <PhotoReview photo={photo} />
-      ) : (
-        <>
-          <PhotoDropzone
-            disabled={!consent || validating}
-            disabledReason={!consent ? "Tick the box above to turn on photo upload." : undefined}
-            onSelect={selectFile}
-          />
-          {validating && (
-            <p aria-live="polite" className="flex items-center justify-center gap-2 text-muted-foreground">
-              <LoaderCircle className="size-5 animate-spin" aria-hidden />
-              Checking your photo…
-            </p>
-          )}
-          {analysis.status === "failed" && <ErrorNotice code={analysis.code} />}
-        </>
+  return (
+    <div className="mx-auto grid w-full max-w-2xl gap-5">
+      <ConsentCheckbox checked={consent} onChange={setConsent} />
+      <PhotoDropzone
+        disabled={!consent || validating}
+        disabledReason={!consent ? "Tick the box above to turn on photo upload." : undefined}
+        onSelect={selectFile}
+      />
+      {validating && (
+        <p aria-live="polite" className="flex items-center justify-center gap-2 text-muted-foreground">
+          <LoaderCircle className="size-5 animate-spin" aria-hidden />
+          Checking your photo…
+        </p>
       )}
+      {analysis.status === "failed" && <ErrorNotice code={analysis.code} />}
+      <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+        <li className="flex items-center gap-2">
+          <Sun className="size-4 text-gold-400" aria-hidden />
+          Good, even light
+        </li>
+        <li className="flex items-center gap-2">
+          <ScanFace className="size-4 text-gold-400" aria-hidden />
+          Facing the camera
+        </li>
+        <li className="flex items-center gap-2">
+          <Crop className="size-4 text-gold-400" aria-hidden />
+          Crop it yourself if needed
+        </li>
+      </ul>
     </div>
   );
 }

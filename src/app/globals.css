@@ -1116,3 +1116,15 @@ html[data-magic="surprise"] .aurora {
 .star {
   transition: opacity 1s ease;
 }
+
+/* Phones: the three hero buttons share one width. */
+@media (max-width: 639px) {
+  .surprise-wrap {
+    margin-top: 0.75rem;
+  }
+  .surprise-btn {
+    display: flex;
+    width: 100%;
+    padding-block: 1rem;
+  }
+}

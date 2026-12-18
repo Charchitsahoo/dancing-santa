@@ -15,7 +15,7 @@ export function StepIndicator() {
   );
 
   return (
-    <nav aria-label="Progress" className="mx-auto w-full max-w-3xl">
+    <nav aria-label="Progress" className="mx-auto w-full max-w-2xl">
       <ol className="flex items-center gap-2">
         {STUDIO_STEPS.map((step, i) => {
           const done = i < currentIndex;

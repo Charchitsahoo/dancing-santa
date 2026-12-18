@@ -50,16 +50,16 @@ export function Hero() {
           </p>
 
           <div
-            className="rise-in mt-8 flex flex-wrap items-center gap-3"
+            className="rise-in mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
             style={{ "--rise-delay": "0.24s" } as CSSProperties}
           >
-            <Button asChild size="lg" variant="gold">
+            <Button asChild size="lg" variant="gold" className="w-full sm:w-auto">
               <Link href="/create">
                 Create Your Dancing Santa
                 <ArrowRight aria-hidden />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
               <Link href="/#dances">See the dances</Link>
             </Button>
           </div>

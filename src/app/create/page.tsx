@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { StudioHeading } from "@/components/studio/studio-heading";
 import { UploadStep } from "@/components/studio/upload-step";
 
 export const metadata: Metadata = {
@@ -9,10 +10,9 @@ export const metadata: Metadata = {
 export default function CreatePage() {
   return (
     <>
-      <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">Add your photo</h1>
-      <p className="mb-8 mt-3 max-w-xl text-lg text-muted-foreground">
+      <StudioHeading title="Add your photo">
         We find your face automatically, and you can crop it yourself any time. It all happens in your browser: your photo is never uploaded.
-      </p>
+      </StudioHeading>
       <UploadStep />
     </>
   );
