@@ -12,6 +12,7 @@ export function StringLights({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
+      data-beat
       className={`pointer-events-none flex w-full overflow-hidden ${className ?? ""}`}
     >
       {SWAGS.map((bulbs, swagIndex) => (

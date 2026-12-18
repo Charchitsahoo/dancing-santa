@@ -117,9 +117,9 @@ function coatFold(phi: number, y: number): number {
   return drape + belt + chest + belly;
 }
 
-export function buildBody(rig: Rig, mat: SantaMaterials, rng: Rng, density: number) {
+export function buildBody(rig: Rig, mat: SantaMaterials, _rng?: Rng, _density?: number) {
   const meshes: Mesh[] = [];
-  const { bones, skeleton, index } = rig;
+  const { skeleton, index } = rig;
 
   const skinMesh = (g: import("three").BufferGeometry, m: import("three").Material) => {
     const mesh = new SkinnedMesh(g, m);

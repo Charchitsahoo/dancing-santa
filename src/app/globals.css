@@ -657,3 +657,462 @@
   from { background-position: 0% 50%; }
   to { background-position: 100% 50%; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Magic effects: Santa aura, Surprise button, overlays, ornaments.     */
+/* Layers: veil 15, fireworks 25, snow 30, merry 35, flash 45, UI 60.   */
+/* Only transform, opacity, translate and scale animate.                */
+/* ------------------------------------------------------------------ */
+
+@keyframes aura-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- the cursor spotlight and the Surprise-mode tint --- */
+.magic-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  background: radial-gradient(380px circle at var(--mx, -999px) var(--my, -999px), rgb(255 232 170 / 0.075), transparent 70%);
+}
+.magic-veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  background:
+    radial-gradient(70% 60% at 72% 38%, rgb(255 200 90 / 0.2), transparent 70%),
+    radial-gradient(60% 50% at 18% 82%, rgb(170 90 255 / 0.17), transparent 70%),
+    radial-gradient(130% 95% at 50% 50%, transparent 55%, rgb(24 0 44 / 0.42));
+  animation: veil-breathe 4.5s ease-in-out infinite alternate;
+}
+.magic-veil[data-mode="surprise"]::after {
+  opacity: 1;
+}
+@keyframes veil-breathe {
+  from { scale: 1; }
+  to { scale: 1.06; }
+}
+
+.magic-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 40%, #fff9e4 0%, rgb(255 222 150 / 0.65) 38%, transparent 78%);
+}
+
+/* --- Santa's golden aura --- */
+.santa-aura {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.7;
+  transition: opacity 1.2s ease, scale 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html[data-magic="surprise"] .santa-aura {
+  opacity: 1;
+  scale: 1;
+}
+.santa-aura-glow {
+  position: absolute;
+  inset: 8%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 226 150 / 0.8) 0%, rgb(255 190 80 / 0.4) 38%, transparent 70%);
+  animation: glow-pulse 1.5s ease-in-out infinite;
+}
+.santa-aura-rays {
+  position: absolute;
+  inset: -4%;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(from 0deg, rgb(255 232 170 / 0.36) 0 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: aura-spin 20s linear infinite;
+}
+.aura-orbit {
+  position: absolute;
+  inset: 6%;
+  rotate: var(--a);
+}
+.aura-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  animation: aura-spin 8s linear infinite;
+  animation-delay: var(--d);
+}
+.aura-orbit i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: radial-gradient(circle, #fff, #ffd166 70%);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: star-twinkle 1.3s ease-in-out infinite;
+}
+.santa-hit {
+  scale: calc(1 + var(--beat, 0) * 0.025);
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.3s ease;
+}
+.santa-hit:hover {
+  filter: brightness(1.06);
+}
+.tap-hint {
+  animation: float-y 2.6s ease-in-out infinite;
+  transition: opacity 0.6s ease;
+}
+html[data-magic="surprise"] .tap-hint {
+  opacity: 0;
+}
+
+/* --- the SANTA SURPRISE button --- */
+.surprise-wrap {
+  margin-top: 1.9rem;
+}
+.surprise-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.1rem 2.2rem;
+  border-radius: 9999px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  font-size: clamp(1rem, 2.8vw, 1.22rem);
+  color: #2b0a10;
+  cursor: pointer;
+  background: linear-gradient(120deg, #ffd166, #ff8a5c 40%, #ff4d5e 65%, #ffd166);
+  background-size: 240% 100%;
+  box-shadow: 0 12px 34px rgb(255 77 94 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.4) inset, 0 0 40px rgb(255 190 80 / 0.3);
+  animation: surprise-flow 5s linear infinite;
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3), box-shadow 0.3s ease;
+}
+.surprise-btn:hover {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 16px 44px rgb(255 77 94 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.55) inset, 0 0 60px rgb(255 200 90 / 0.5);
+}
+.surprise-btn:active {
+  transform: scale(0.97);
+}
+.surprise-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.surprise-btn[aria-pressed="true"] {
+  color: var(--color-gold-200);
+  background: linear-gradient(120deg, #4a0f1c, #7a1428 50%, #4a0f1c);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 214 120 / 0.6) inset;
+  animation: none;
+}
+.surprise-label {
+  position: relative;
+  z-index: 1;
+}
+.surprise-ring {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 2px solid rgb(255 214 120 / 0.85);
+  animation: ring-out 2.4s ease-out infinite;
+}
+.surprise-ring-2 {
+  animation-delay: 1.2s;
+}
+.surprise-btn[aria-pressed="true"] .surprise-ring {
+  display: none;
+}
+.surprise-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.surprise-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 32%, rgb(255 255 255 / 0.6) 50%, transparent 68%);
+  transform: translateX(-130%);
+  animation: sheen 3.4s ease-in-out infinite;
+}
+@keyframes surprise-flow {
+  to { background-position: 240% 0; }
+}
+@keyframes ring-out {
+  from { transform: scale(1); opacity: 0.85; }
+  to { transform: scale(1.4, 1.7); opacity: 0; }
+}
+@keyframes sheen {
+  0%, 55% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+
+/* --- Back to normal, and the music controls --- */
+.magic-exit {
+  position: fixed;
+  z-index: 60;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 214 120 / 0.7);
+  background: rgb(20 4 12 / 0.82);
+  backdrop-filter: blur(10px);
+  color: var(--color-gold-200);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 0 30px rgb(255 190 80 / 0.25);
+  animation: rise-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+}
+.magic-exit:hover {
+  background: rgb(60 10 24 / 0.92);
+}
+@media (min-width: 640px) {
+  .magic-exit {
+    left: 50%;
+    translate: -50% 0;
+    bottom: 1.25rem;
+  }
+}
+.music-pill {
+  position: fixed;
+  z-index: 60;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: calc(100vw - 1.5rem);
+}
+.music-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(247 244 236 / 0.22);
+  background: rgb(6 20 14 / 0.8);
+  backdrop-filter: blur(8px);
+  color: var(--color-snow);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.music-btn:hover {
+  border-color: rgb(249 215 127 / 0.7);
+}
+.music-btn[aria-pressed="true"] {
+  border-color: rgb(249 215 127 / 0.8);
+  color: var(--color-gold-200);
+}
+.music-btn-icon {
+  padding-inline: 0.75rem;
+}
+.music-btn:focus-visible {
+  outline: 2px solid var(--color-gold-300);
+  outline-offset: 2px;
+}
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-gold-300);
+  transform-origin: bottom;
+}
+.eq i:nth-child(1) { scale: 1 calc(0.3 + var(--beat, 0) * 0.7); }
+.eq i:nth-child(2) { scale: 1 calc(0.4 + var(--beat, 0) * 0.5); }
+.eq i:nth-child(3) { scale: 1 calc(0.25 + var(--beat, 0) * 0.75); }
+.music-error {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 0.75rem;
+  color: #ffb4bd;
+}
+
+/* --- MERRY CHRISTMAS! --- */
+.merry {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 1rem;
+}
+.merry::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(75% 55% at 50% 50%, rgb(4 12 9 / 0.78), rgb(4 12 9 / 0.35) 55%, transparent 85%);
+  animation: merry-fade 1.2s ease-out both;
+}
+.merry-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(48% 34% at 50% 50%, rgb(255 210 110 / 0.38), transparent 72%);
+  animation: merry-fade 1.6s ease-out both, glow-pulse 3s ease-in-out 1.6s infinite;
+}
+.merry-title {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.04em;
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-weight: 800;
+  font-size: clamp(2.7rem, 11.5vw, 8.5rem);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+}
+.merry-word {
+  display: flex;
+}
+.merry-letter {
+  display: inline-block;
+  color: transparent;
+  background: linear-gradient(180deg, #fff8d8 0%, #ffd166 42%, #ff9b3d 68%, #ff4d5e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 14px rgb(255 190 80 / 0.65)) drop-shadow(0 4px 0 rgb(110 18 30 / 0.55));
+  animation:
+    letter-in 0.95s cubic-bezier(0.2, 0.9, 0.25, 1.25) both,
+    letter-wave 2.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 0.07s), calc(var(--i) * 0.07s + 1s);
+}
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(70px) scale(0.35) rotate(-14deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes letter-wave {
+  from { translate: 0 0; }
+  to { translate: 0 -0.07em; }
+}
+@keyframes merry-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.merry-sub {
+  position: relative;
+  margin-top: 1.1rem;
+  font-size: clamp(1rem, 2.6vw, 1.55rem);
+  color: #fff0c8;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.7);
+  animation: rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 1.8s both;
+}
+
+/* --- hanging ornaments and glowing stars (hero backdrop) --- */
+.ornaments {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.bauble {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 50% 0;
+  animation: bauble-swing var(--dur, 5s) ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+}
+.bauble-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: var(--len);
+  background: linear-gradient(180deg, rgb(232 217 160 / 0.2), rgb(232 217 160 / 0.85));
+}
+.bauble-ball {
+  position: absolute;
+  left: calc(var(--size) / -2);
+  top: calc(var(--len) - 1px);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 30% 26%, #fff 0 5%, rgb(255 255 255 / 0) 22%),
+    linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.22) 46% 52%, transparent 60%),
+    radial-gradient(circle at 50% 50%, var(--c1), var(--c2) 68%, #000 150%);
+  box-shadow: 0 0 18px 2px var(--glow);
+  scale: calc(1 + var(--beat, 0) * 0.1);
+  transition: box-shadow 1s ease;
+}
+.bauble-ball::before {
+  /* the little gold cap */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 30%;
+  height: 7px;
+  translate: -50% 0;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(90deg, #a8812a, #ffe08a, #a8812a);
+}
+html[data-magic="surprise"] .bauble-ball {
+  box-shadow: 0 0 36px 9px var(--glow);
+}
+@keyframes bauble-swing {
+  from { transform: rotate(-5.5deg); }
+  to { transform: rotate(5.5deg); }
+}
+.glow-star {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  background: radial-gradient(circle, #fff 0%, #ffe9a8 45%, rgb(255 200 90 / 0.5) 75%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  scale: calc(1 + var(--beat, 0) * 0.35);
+  animation: star-drift var(--dur, 9s) ease-in-out infinite alternate, star-twinkle 2.8s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes star-drift {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(14px, -22px, 0) rotate(40deg); }
+}
+
+/* lights pulse with the music */
+.bulb {
+  scale: calc(1 + var(--beat, 0) * 0.3);
+}
+.bulb::after {
+  scale: calc(1 + var(--beat, 0) * 1);
+}
+
+/* Surprise mode: the sky and lights turn up */
+.aurora {
+  transition: opacity 1.4s ease;
+}
+html[data-magic="surprise"] .aurora {
+  opacity: 1;
+}
+.moon,
+.star {
+  transition: opacity 1s ease;
+}

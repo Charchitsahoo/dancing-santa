@@ -7,6 +7,8 @@
  * Everything runs in the browser and nothing here touches user photos.
  */
 
+import { onMagic } from "@/components/magic/magic-bus";
+
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 export const wrap = (v: number, lo: number, hi: number) => {
   const span = hi - lo;
@@ -62,11 +64,39 @@ interface Spark {
   life: number;
   max: number;
   size: number;
-  gold: boolean;
+  /** 0 gold star, 1 white star, 2 snowflake, 3 glow dot */
+  kind: number;
   gravity: number;
-  star: boolean;
   alive: boolean;
 }
+
+interface Ring {
+  x: number;
+  y: number;
+  r: number;
+  max: number;
+  speed: number;
+  /** Seconds to wait before the ring appears, so two rings can chase each other. */
+  delay: number;
+  life: number;
+  alive: boolean;
+}
+
+interface Confetto {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  vr: number;
+  w: number;
+  h: number;
+  phase: number;
+  color: string;
+  alive: boolean;
+}
+
+const CONFETTI_COLORS = ["#ffd166", "#ff4d5e", "#3ddc84", "#ffffff", "#b57bff", "#5ec8ff", "#ff9ecb"];
 
 function sprite(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void): HTMLCanvasElement {
   const cv = document.createElement("canvas");
@@ -159,8 +189,16 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
   let h = 0;
   let dpr = 1;
   const flakes: Flake[] = [];
-  const sparks: Spark[] = Array.from({ length: 140 }, () => ({
-    x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 8, gold: false, gravity: 0, star: true, alive: false,
+  // fixed pools: effects can never pile up, however fast someone clicks
+  const small = window.innerWidth < 640;
+  const sparks: Spark[] = Array.from({ length: small ? 240 : 460 }, () => ({
+    x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 8, kind: 0, gravity: 0, alive: false,
+  }));
+  const rings: Ring[] = Array.from({ length: 6 }, () => ({
+    x: 0, y: 0, r: 0, max: 1, speed: 0, delay: 0, life: 0, alive: false,
+  }));
+  const confetti: Confetto[] = Array.from({ length: small ? 110 : 240 }, () => ({
+    x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, w: 8, h: 5, phase: 0, color: "#fff", alive: false,
   }));
 
   // input state
@@ -179,6 +217,15 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
   let nextGust = 5;
   let quality = 1;
   let slowFrames = 0;
+  // Surprise mode and the music push these: `boost` is a steady snow multiplier, `pulse` a short
+  // beat-driven extra that fades, `kick` speeds the fall for a moment.
+  let boost = 1;
+  let boostTarget = 1;
+  let pulse = 0;
+  let kick = 0;
+  let lastPeakBurst = 0;
+  const timeouts = new Set<ReturnType<typeof setTimeout>>();
+  let needSort = false;
   const shoot = { on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, next: 4 };
 
   const makeFlake = (spread: boolean): Flake => {
@@ -216,18 +263,90 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
   };
 
   const spawn = (x: number, y: number, vx: number, vy: number, o: Partial<Spark> = {}) => {
-    const s = sparks.find((p) => !p.alive);
-    if (!s) return;
-    s.alive = true;
-    s.x = x;
-    s.y = y;
-    s.vx = vx;
-    s.vy = vy;
-    s.max = s.life = o.max ?? 0.8;
-    s.size = o.size ?? 10;
-    s.gold = o.gold ?? Math.random() < 0.55;
-    s.gravity = o.gravity ?? 40;
-    s.star = o.star ?? true;
+    const sp = sparks.find((p) => !p.alive);
+    if (!sp) return;
+    sp.alive = true;
+    sp.x = x;
+    sp.y = y;
+    sp.vx = vx;
+    sp.vy = vy;
+    sp.max = sp.life = o.max ?? 0.8;
+    sp.size = o.size ?? 10;
+    sp.kind = o.kind ?? (Math.random() < 0.55 ? 0 : 1);
+    sp.gravity = o.gravity ?? 40;
+  };
+
+  const addRing = (x: number, y: number, max: number, delay: number) => {
+    const r = rings.find((q) => !q.alive);
+    if (!r) return;
+    Object.assign(r, { x, y, r: 0, max, speed: max / 0.85, delay, life: 0.85 + delay, alive: true });
+  };
+
+  const shockFlakes = (x: number, y: number, radius: number, force: number) => {
+    for (const f of flakes) {
+      const dx = f.x - x;
+      const dy = f.y - y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < radius) {
+        const k = (1 - d / radius) * force;
+        f.ox += (dx / d) * k;
+        f.oy += (dy / d) * k;
+      }
+    }
+  };
+
+  /** The big one: golden and white stars, snowflakes and glow dots, plus two expanding shockwaves. */
+  let lastExplode = 0;
+  const explode = (x: number, y: number, power = 1) => {
+    const now = performance.now();
+    if (now - lastExplode < 90) return;
+    lastExplode = now;
+    const n = Math.round((small ? 70 : 140) * power);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (80 + Math.pow(Math.random(), 0.6) * 560) * Math.min(1.5, power);
+      const roll = Math.random();
+      spawn(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 80, {
+        max: 0.9 + Math.random() * 1.3,
+        size: (roll < 0.22 ? 20 : 8) + Math.random() * 16,
+        gravity: 140 + Math.random() * 200,
+        kind: roll < 0.4 ? 0 : roll < 0.62 ? 1 : roll < 0.8 ? 2 : 3,
+      });
+    }
+    const reach = Math.min(Math.max(w, h) * 0.7, 520 * Math.min(1.6, power));
+    addRing(x, y, reach, 0);
+    addRing(x, y, reach * 0.72, 0.13);
+    shockFlakes(x, y, 460 * Math.min(1.5, power), 760 * Math.min(1.5, power));
+  };
+
+  const spawnConfetti = (count: number) => {
+    let made = 0;
+    for (const c of confetti) {
+      if (made >= count) break;
+      if (c.alive) continue;
+      // two cannons at the bottom corners fire up and inwards, the rest drifts down from above
+      const cannon = made % 5;
+      if (cannon < 4) {
+        const left = cannon % 2 === 0;
+        c.x = left ? -6 : w + 6;
+        c.y = h * (0.78 + Math.random() * 0.2);
+        c.vx = (left ? 1 : -1) * (180 + Math.random() * 520);
+        c.vy = -(620 + Math.random() * 620);
+      } else {
+        c.x = Math.random() * w;
+        c.y = -20 - Math.random() * 120;
+        c.vx = (Math.random() - 0.5) * 120;
+        c.vy = 60 + Math.random() * 120;
+      }
+      c.rot = Math.random() * Math.PI * 2;
+      c.vr = (Math.random() - 0.5) * 12;
+      c.w = 6 + Math.random() * 8;
+      c.h = 3 + Math.random() * 5;
+      c.phase = Math.random() * 6.28;
+      c.color = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+      c.alive = true;
+      made++;
+    }
   };
 
   const burst = (x: number, y: number) => {
@@ -238,7 +357,7 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
         max: 0.9 + Math.random() * 0.8,
         size: 7 + Math.random() * 12,
         gravity: 320,
-        star: Math.random() < 0.7,
+        kind: Math.random() < 0.7 ? (Math.random() < 0.55 ? 0 : 1) : 3,
       });
     }
     for (const f of flakes) {
@@ -298,13 +417,56 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
   };
 
   const drawSparks = () => {
+    const sprites = [goldStar, whiteStar, flakeSprite, dot];
     for (const p of sparks) {
       if (!p.alive) continue;
       const k = p.life / p.max;
       const s = p.size * (0.4 + k * 0.8);
       ctx.globalAlpha = Math.min(1, k * 1.6);
-      ctx.drawImage(p.star ? (p.gold ? goldStar : whiteStar) : dot, p.x - s / 2, p.y - s / 2, s, s);
+      ctx.drawImage(sprites[p.kind] ?? dot, p.x - s / 2, p.y - s / 2, s, s);
     }
+  };
+
+  /** Expanding golden shockwaves: a soft glow, a bright leading edge and a thin white core. */
+  const drawRings = () => {
+    ctx.globalCompositeOperation = "lighter";
+    for (const q of rings) {
+      if (!q.alive || q.delay > 0) continue;
+      const k = Math.max(0, q.life / 0.85); // 1 at the start, 0 at the end
+      const a = k * k;
+      const r = Math.max(2, q.r);
+      const g = ctx.createRadialGradient(q.x, q.y, r * 0.78, q.x, q.y, r * 1.04);
+      g.addColorStop(0, "rgba(255,200,90,0)");
+      g.addColorStop(0.7, `rgba(255,214,120,${0.5 * a})`);
+      g.addColorStop(1, "rgba(255,214,120,0)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, r * 1.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,248,225,${0.9 * a})`;
+      ctx.lineWidth = 1 + 4 * k;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  };
+
+  const drawConfetti = () => {
+    for (const c of confetti) {
+      if (!c.alive) continue;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      // squashing one side with the sine of the spin makes each piece look like it is tumbling
+      ctx.scale(1, Math.cos(c.phase * 2));
+      ctx.fillStyle = c.color;
+      ctx.globalAlpha = 0.95;
+      ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   };
 
   const drawShootingStar = () => {
@@ -366,13 +528,32 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
     if (clock > nextGust) {
       gustTarget = (Math.random() < 0.5 ? -1 : 1) * (70 + Math.random() * 90);
       nextGust = clock + 7 + Math.random() * 8;
-      setTimeout(() => (gustTarget = 0), 2400 + Math.random() * 1800);
+      const id = setTimeout(() => {
+        timeouts.delete(id);
+        gustTarget = 0;
+      }, 2400 + Math.random() * 1800);
+      timeouts.add(id);
     }
     gust += (gustTarget - gust) * Math.min(1, dt * 1.4);
     scrollWind *= Math.exp(-dt * 3);
     scrollSpeed *= Math.exp(-dt * 2.5);
-    const wind = windAt(clock) + gust + scrollWind;
-    const fall = 1 + clamp(scrollSpeed / 1400, 0, 1.4);
+    boost += (boostTarget - boost) * Math.min(1, dt * 1.6);
+    pulse *= Math.exp(-dt * 3.2);
+    kick *= Math.exp(-dt * 4);
+    const wind = windAt(clock) + gust + scrollWind + (boost - 1) * 22 * Math.sin(clock * 1.7);
+    const fall = 1 + clamp(scrollSpeed / 1400, 0, 1.4) + (boost - 1) * 0.3 + kick * 0.9;
+    const alphaK = 1 + pulse * 0.3;
+    // how many flakes we want right now; more snow is added at the top and trimmed off the bottom
+    const cap = quality < 0.7 ? 1.5 : 2.6;
+    const want = Math.min(520, Math.round(flakeCountFor(w, h) * quality * Math.min(cap, boost + pulse)));
+    for (let n = 0; n < 5 && flakes.length < want; n++) {
+      flakes.push({ ...makeFlake(false), y: -20 - Math.random() * 80 });
+      needSort = true;
+    }
+    if (needSort && frames % 30 === 0) {
+      flakes.sort((a, b) => a.z - b.z);
+      needSort = false;
+    }
     const pointerLive = clock - lastMove < 2.5 && lastMove > 0;
     const damp = Math.exp(-dt * 2.2);
 
@@ -398,14 +579,50 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
       f.y += (f.vy * fall + f.oy) * dt;
       f.angle += f.spin * dt;
       if (f.y > h + 30) {
+        if (flakes.length > want + 8) {
+          // too many for now: drop this one instead of recycling it
+          flakes.splice(flakes.indexOf(f), 1);
+          continue;
+        }
         f.y = -30;
         f.x = Math.random() * w;
         f.ox = f.oy = 0;
       }
       if (f.x < -40) f.x = w + 30;
       else if (f.x > w + 40) f.x = -30;
-      drawFlake(f);
+      if (alphaK > 1.01) {
+        const keep = f.alpha;
+        f.alpha = Math.min(1, keep * alphaK);
+        drawFlake(f);
+        f.alpha = keep;
+      } else drawFlake(f);
     }
+
+    // shockwaves, particles and confetti from the magic effects
+    for (const q of rings) {
+      if (!q.alive) continue;
+      if (q.delay > 0) {
+        q.delay -= dt;
+        continue;
+      }
+      q.life -= dt;
+      q.r += q.speed * dt * Math.max(0.15, q.life / 0.85);
+      if (q.life <= 0) q.alive = false;
+    }
+    for (const c of confetti) {
+      if (!c.alive) continue;
+      c.phase += dt * 7;
+      c.vy += 380 * dt;
+      c.vx += Math.sin(c.phase) * 90 * dt;
+      c.vx *= Math.exp(-dt * 0.9);
+      c.vy *= Math.exp(-dt * 0.7);
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.rot += c.vr * dt;
+      if (c.y > h + 30 || c.x < -60 || c.x > w + 60) c.alive = false;
+    }
+    drawRings();
+    drawConfetti();
 
     // sparkles
     for (const p of sparks) {
@@ -466,6 +683,29 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
     return () => window.removeEventListener("resize", onResize);
   }
 
+  const offMagic = onMagic((e) => {
+    if (e.type === "explode") explode(e.x, e.y, e.power ?? 1);
+    else if (e.type === "confetti") spawnConfetti(e.count);
+    else if (e.type === "snow-boost") {
+      boostTarget = clamp(e.level, 1, 3);
+      const id = setTimeout(() => {
+        timeouts.delete(id);
+        boostTarget = 1;
+      }, e.ms);
+      timeouts.add(id);
+    } else if (e.type === "beat") {
+      pulse = Math.max(pulse, e.strength * 0.7);
+      kick = Math.max(kick, e.strength);
+      gust += (Math.random() < 0.5 ? -1 : 1) * e.strength * 40;
+      const now = performance.now();
+      if (e.peak && now - lastPeakBurst > 1300) {
+        // on a peak, a small burst of stars somewhere in the upper half
+        lastPeakBurst = now;
+        explode(w * (0.15 + Math.random() * 0.7), h * (0.15 + Math.random() * 0.35), 0.55);
+      }
+    }
+  });
+
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerdown", onDown, { passive: true });
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -474,6 +714,11 @@ export function startWinter(canvas: HTMLCanvasElement, opts: WinterOptions): () 
 
   return () => {
     stop();
+    offMagic();
+    timeouts.forEach(clearTimeout);
+    timeouts.clear();
+    for (const p of sparks) p.alive = false;
+    for (const c of confetti) c.alive = false;
     window.removeEventListener("resize", onResize);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onDown);

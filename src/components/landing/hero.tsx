@@ -5,7 +5,8 @@ import { HeroParallax } from "@/components/effects/hero-parallax";
 import { HeroWinter } from "@/components/effects/hero-winter";
 import { StringLights } from "@/components/effects/string-lights";
 import { Button } from "@/components/ui/button";
-import { SantaArt } from "./santa-art";
+import { HeroSanta } from "@/components/magic/hero-santa";
+import { SurpriseButton } from "@/components/magic/surprise-button";
 
 /** Mostly CSS motion. The only script is a tiny pointer-parallax wrapper (skipped on touch and reduced motion). */
 export function Hero() {
@@ -62,30 +63,30 @@ export function Hero() {
               <Link href="/#dances">See the dances</Link>
             </Button>
           </div>
+
+          <div className="rise-in" style={{ "--rise-delay": "0.32s" } as CSSProperties}>
+            <SurpriseButton />
+          </div>
         </div>
 
         <div style={{ transform: "translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 9px), 0) rotate(calc(var(--px, 0) * 1.4deg))" }}>
-        <div
-          className="rise-in relative mx-auto w-full max-w-sm"
-          style={{ "--rise-delay": "0.2s" } as CSSProperties}
-        >
-          {/* Glow and sparkles sit behind the figure */}
           <div
-            aria-hidden
-            className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgb(245_196_81/0.35),transparent_68%)]"
-            style={{ animation: "glow-pulse 4s ease-in-out infinite" }}
-          />
-          <div className="relative" style={{ animation: "float-y 5s ease-in-out infinite" }}>
-            <SantaArt
-              dance="disco"
-              label="An animated cartoon Santa doing a disco dance"
-              className="w-full drop-shadow-[0_24px_40px_rgb(0_0_0/0.45)]"
+            className="rise-in relative mx-auto w-full max-w-sm"
+            style={{ "--rise-delay": "0.2s" } as CSSProperties}
+          >
+            {/* Glow behind the figure */}
+            <div
+              aria-hidden
+              className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgb(245_196_81/0.35),transparent_68%)]"
+              style={{ animation: "glow-pulse 4s ease-in-out infinite" }}
             />
+            <div className="relative" style={{ animation: "float-y 5s ease-in-out infinite" }}>
+              <HeroSanta />
+            </div>
+            <p className="pointer-events-none absolute left-[2%] top-[18%] rotate-[-6deg] rounded-full border border-snow/20 bg-forest-950/80 px-3 py-1.5 text-sm font-semibold text-gold-200 backdrop-blur-sm">
+              Your face here
+            </p>
           </div>
-          <p className="absolute left-[2%] top-[18%] rotate-[-6deg] rounded-full border border-snow/20 bg-forest-950/80 px-3 py-1.5 text-sm font-semibold text-gold-200 backdrop-blur-sm">
-            Your face here
-          </p>
-        </div>
         </div>
       </div>
     </HeroParallax>

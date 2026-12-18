@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { WinterCanvas } from "@/components/effects/winter-canvas";
+import { FireworksCanvas } from "@/components/magic/fireworks-canvas";
+import { MagicLayer } from "@/components/magic/magic-layer";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SITE } from "@/config/site";
@@ -56,6 +58,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <MagicLayer />
+        <FireworksCanvas />
         <WinterCanvas />
         <SiteHeader />
         <div className="flex flex-1 flex-col">{children}</div>
