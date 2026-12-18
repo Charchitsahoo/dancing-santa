@@ -13,13 +13,17 @@ import {
 import {
   analyzePhoto,
   createFaceSprite,
+  estimateSkinTone,
   preloadFaceDetector,
   type AnalysisStage,
 } from "@/features/face";
 import { isAbortError } from "@/lib/async";
 import type { AppErrorCode } from "@/lib/errors";
 import { validateImageFile } from "@/lib/validation/image-file";
-import type { DetectedFace } from "@/types/face";
+import { DEFAULT_BACKGROUND_ID } from "@/config/backgrounds";
+import type { BackgroundId, DanceId } from "@/types/dance";
+import { NEUTRAL_FACE_ADJUSTMENT, type DetectedFace, type FaceAdjustment } from "@/types/face";
+import type { CompositionSettings } from "@/types/render";
 import type { ImageSize } from "@/types/media";
 
 export interface PhotoInfo {
@@ -32,7 +36,15 @@ export interface PhotoInfo {
 export type Analysis =
   | { status: "idle" }
   | { status: "working"; stage: "validating" | AnalysisStage }
-  | { status: "ready"; face: DetectedFace; sprite: ImageBitmap; bitmap: ImageBitmap; imageSize: ImageSize }
+  | {
+      status: "ready";
+      face: DetectedFace;
+      sprite: ImageBitmap;
+      /** The person's own skin tone, sampled from the sprite. */
+      skinTone: string;
+      bitmap: ImageBitmap;
+      imageSize: ImageSize;
+    }
   | {
       status: "failed";
       code: AppErrorCode;
@@ -45,6 +57,12 @@ interface StudioContextValue {
   consent: boolean;
   photo: PhotoInfo | null;
   analysis: Analysis;
+  /** The choices made on the dance and customize steps. */
+  composition: CompositionSettings;
+  setDance: (id: DanceId) => void;
+  setBackground: (id: BackgroundId) => void;
+  setFaceAdjustment: (patch: Partial<FaceAdjustment>) => void;
+  resetFaceAdjustment: () => void;
   setConsent: (value: boolean) => void;
   selectFile: (file: File) => void;
   retry: () => void;
@@ -52,6 +70,12 @@ interface StudioContextValue {
   acceptLargestFace: () => void;
   clearPhoto: () => void;
 }
+
+export const DEFAULT_COMPOSITION: CompositionSettings = {
+  danceId: "disco",
+  backgroundId: DEFAULT_BACKGROUND_ID,
+  faceAdjustment: NEUTRAL_FACE_ADJUSTMENT,
+};
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
@@ -82,6 +106,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [consent, setConsentState] = useState(false);
   const [photo, setPhoto] = useState<PhotoInfo | null>(null);
   const [analysis, setAnalysis] = useState<Analysis>({ status: "idle" });
+  const [composition, setComposition] = useState<CompositionSettings>(DEFAULT_COMPOSITION);
 
   const consentRef = useRef(false);
   const photoRef = useRef<PhotoInfo | null>(null);
@@ -90,7 +115,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const controllerRef = useRef<AbortController | null>(null);
 
   const commitAnalysis = useCallback((next: Analysis) => {
-    release(analysisRef.current, next);
+    const prev = analysisRef.current;
+    // A different face starts with no manual corrections.
+    if (next.status === "ready" && (prev.status !== "ready" || prev.sprite !== next.sprite)) {
+      setComposition((c) => ({ ...c, faceAdjustment: NEUTRAL_FACE_ADJUSTMENT }));
+    }
+    release(prev, next);
     analysisRef.current = next;
     setAnalysis(next);
   }, []);
@@ -169,6 +199,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         status: "ready",
         face,
         sprite,
+        skinTone: estimateSkinTone(sprite),
         bitmap: current.bitmap,
         imageSize: current.imageSize ?? { width: current.bitmap.width, height: current.bitmap.height },
       });
@@ -176,6 +207,18 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       commitAnalysis({ ...current, code: "DETECTION_FAILED", faces: [] });
     }
   }, [commitAnalysis]);
+
+  const setDance = useCallback((danceId: DanceId) => setComposition((c) => ({ ...c, danceId })), []);
+  const setBackground = useCallback((backgroundId: BackgroundId) => setComposition((c) => ({ ...c, backgroundId })), []);
+  const setFaceAdjustment = useCallback(
+    (patch: Partial<FaceAdjustment>) =>
+      setComposition((c) => ({ ...c, faceAdjustment: { ...c.faceAdjustment, ...patch } })),
+    [],
+  );
+  const resetFaceAdjustment = useCallback(
+    () => setComposition((c) => ({ ...c, faceAdjustment: NEUTRAL_FACE_ADJUSTMENT })),
+    [],
+  );
 
   const setConsent = useCallback(
     (value: boolean) => {
@@ -197,8 +240,36 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<StudioContextValue>(
-    () => ({ consent, photo, analysis, setConsent, selectFile, retry, acceptLargestFace, clearPhoto }),
-    [consent, photo, analysis, setConsent, selectFile, retry, acceptLargestFace, clearPhoto],
+    () => ({
+      consent,
+      photo,
+      analysis,
+      composition,
+      setDance,
+      setBackground,
+      setFaceAdjustment,
+      resetFaceAdjustment,
+      setConsent,
+      selectFile,
+      retry,
+      acceptLargestFace,
+      clearPhoto,
+    }),
+    [
+      consent,
+      photo,
+      analysis,
+      composition,
+      setDance,
+      setBackground,
+      setFaceAdjustment,
+      resetFaceAdjustment,
+      setConsent,
+      selectFile,
+      retry,
+      acceptLargestFace,
+      clearPhoto,
+    ],
   );
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

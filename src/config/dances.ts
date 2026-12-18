@@ -28,7 +28,7 @@ export const DANCES: readonly DanceTemplateMeta[] = [
   {
     id: "moonwalk",
     name: "Moonwalk Santa",
-    tagline: "Smooth glides, a hat tip and a toe stand.",
+    tagline: "Smooth glides, a salute and a toe stand.",
     bpm: 100,
     bars: 4,
     accent: "#c7d2fe",

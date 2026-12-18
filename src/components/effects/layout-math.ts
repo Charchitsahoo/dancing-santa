@@ -1,3 +1,5 @@
+import { hash01 } from "@/lib/prng";
+
 /**
  * Deterministic layout maths for the decorative effects.
  * No Math.random(): server and client must agree, and tests must be repeatable.
@@ -15,12 +17,6 @@ export interface Flake {
   /** Horizontal drift over one fall, in px (can be negative). */
   drift: number;
   opacity: number;
-}
-
-/** Cheap, well-spread pseudo-random number in [0, 1) from an integer seed. */
-function hash01(seed: number): number {
-  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x);
 }
 
 export function generateFlakes(count: number): Flake[] {

@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleCheck, LoaderCircle, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CircleCheck, LoaderCircle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AppErrorCode } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -78,12 +79,14 @@ export function PhotoReview({ photo }: { photo: PhotoInfo }) {
             <Trash2 aria-hidden />
             Clear photo
           </Button>
-          <Button variant="default" disabled aria-describedby="next-step-note">
-            Choose a dance
-          </Button>
-          <p id="next-step-note" className="text-sm text-muted-foreground">
-            Dance selection is the next thing we&rsquo;re building.
-          </p>
+          {analysis.status === "ready" && (
+            <Button asChild variant="gold">
+              <Link href="/create/dance">
+                Choose a dance
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          )}
         </div>
       )}
     </div>

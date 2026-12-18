@@ -6,12 +6,13 @@ import type { ImageSize } from "@/types/media";
 import { decodeImage } from "./decode-image";
 import { classifyDetections } from "./detections";
 import { detectFacesThorough, getFaceDetector } from "./detector";
+import { estimateSkinTone } from "./skin-tone";
 import { createFaceSprite } from "./sprite";
 
 export type AnalysisStage = "decoding" | "loading-model" | "detecting" | "cutting-out";
 
 export type AnalysisOutcome =
-  | { status: "ready"; bitmap: ImageBitmap; face: DetectedFace; sprite: ImageBitmap; imageSize: ImageSize }
+  | { status: "ready"; bitmap: ImageBitmap; face: DetectedFace; sprite: ImageBitmap; skinTone: string; imageSize: ImageSize }
   | {
       status: "failed";
       code: AppErrorCode;
@@ -64,7 +65,7 @@ export async function analyzePhoto(file: File, options: AnalyzeOptions = {}): Pr
     onStage?.("cutting-out");
     const sprite = createFaceSprite(bitmap, result.face);
     throwIfAborted(signal);
-    return { status: "ready", bitmap, face: result.face, sprite, imageSize };
+    return { status: "ready", bitmap, face: result.face, sprite, skinTone: estimateSkinTone(sprite), imageSize };
   } catch (error) {
     bitmap?.close();
     if (error instanceof DOMException && error.name === "AbortError") throw error;
