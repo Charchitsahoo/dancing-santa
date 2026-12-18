@@ -124,3 +124,336 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Decorative effects. All animate `transform` or `opacity` only, so    */
+/* the browser can run them on the compositor without touching layout.  */
+/* ------------------------------------------------------------------ */
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  will-change: transform;
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -4vh, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 0px), 108vh, 0);
+  }
+}
+
+/* A sagging wire: the lower half of an ellipse. Bulbs are placed on it by generateSwag(). */
+.light-swag::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -26px;
+  height: 52px;
+  border: 2px solid #1b2a21;
+  border-radius: 50%;
+  clip-path: inset(26px 0 0 0);
+}
+
+.bulb {
+  position: absolute;
+  width: 10px;
+  height: 15px;
+  translate: -50% 0;
+  border-radius: 50% 50% 46% 46% / 40% 40% 60% 60%;
+  background: radial-gradient(circle at 35% 28%, rgb(255 255 255 / 0.85), var(--bulb) 55%);
+}
+
+.bulb::before {
+  /* the little socket on top */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 6px;
+  height: 4px;
+  translate: -50% 0;
+  border-radius: 1px;
+  background: #1b2a21;
+}
+
+.bulb::after {
+  /* the glow; only its opacity animates */
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--bulb) 0%, transparent 68%);
+  opacity: 0.55;
+  animation: twinkle 2.4s ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.candy-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-berry-500) 0 10px,
+    var(--color-snow) 10px 20px
+  );
+}
+
+/* Hero entrance: CSS only, so the headline is in the HTML and visible before any JS loads. */
+.rise-in {
+  animation: rise-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--rise-delay, 0s);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Dancing Santa. Each dance sets custom properties; the keyframes read */
+/* them. Phase 4 replaces this with a canvas rig, but reuses the art.   */
+/* ------------------------------------------------------------------ */
+
+.santa {
+  --beat: 0.5s;
+  --bob: 5px;
+  --slide: 0px;
+  --sway: 2deg;
+  --tilt: 5deg;
+  --leg: 6deg;
+  --al-a: 0deg;
+  --al-b: 20deg;
+  --ar-a: 0deg;
+  --ar-b: -20deg;
+}
+
+.santa[data-dance="disco"] {
+  --beat: 0.5s;
+  --bob: 6px;
+  --sway: 4deg;
+  --tilt: 8deg;
+  --al-a: 0deg;
+  --al-b: 150deg;
+  --ar-a: -150deg;
+  --ar-b: 0deg;
+}
+
+.santa[data-dance="hip-hop"] {
+  --beat: 0.625s;
+  --bob: 10px;
+  --sway: 3deg;
+  --tilt: 10deg;
+  --leg: 4deg;
+  --al-a: 20deg;
+  --al-b: 70deg;
+  --ar-a: -70deg;
+  --ar-b: -20deg;
+}
+
+.santa[data-dance="bollywood"] {
+  --beat: 0.5s;
+  --bob: 4px;
+  --sway: 5deg;
+  --tilt: 12deg;
+  --leg: 5deg;
+  --al-a: 110deg;
+  --al-b: 150deg;
+  --ar-a: -150deg;
+  --ar-b: -110deg;
+}
+
+.santa[data-dance="moonwalk"] {
+  --beat: 0.6s;
+  --bob: 2px;
+  --slide: 16px;
+  --sway: 1deg;
+  --tilt: 3deg;
+  --leg: 14deg;
+  --al-a: 10deg;
+  --al-b: 35deg;
+  --ar-a: -35deg;
+  --ar-b: -10deg;
+}
+
+.santa[data-dance="christmas-party"] {
+  --beat: 0.476s;
+  --bob: 14px;
+  --sway: 6deg;
+  --tilt: 10deg;
+  --leg: 10deg;
+  --al-a: 130deg;
+  --al-b: 170deg;
+  --ar-a: -170deg;
+  --ar-b: -130deg;
+}
+
+.santa[data-playing="false"] * {
+  animation-play-state: paused !important;
+}
+
+.santa-body {
+  animation: santa-bob var(--beat) ease-in-out infinite;
+}
+
+.santa-torso {
+  transform-origin: 160px 300px;
+  animation: santa-sway calc(var(--beat) * 2) ease-in-out infinite alternate;
+}
+
+.santa-head {
+  transform-origin: 160px 165px;
+  animation: santa-tilt calc(var(--beat) * 2) ease-in-out infinite alternate;
+}
+
+.santa-arm-l {
+  transform-origin: 105px 200px;
+  animation: santa-arm-l var(--beat) ease-in-out infinite alternate;
+}
+
+.santa-arm-r {
+  transform-origin: 215px 200px;
+  animation: santa-arm-r var(--beat) ease-in-out infinite alternate;
+}
+
+.santa-leg-l {
+  transform-origin: 135px 300px;
+  animation: santa-leg calc(var(--beat) * 2) ease-in-out infinite alternate;
+}
+
+.santa-leg-r {
+  transform-origin: 185px 300px;
+  animation: santa-leg calc(var(--beat) * 2) ease-in-out infinite alternate-reverse;
+}
+
+@keyframes santa-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, calc(var(--bob) * -1), 0);
+  }
+}
+
+@keyframes santa-sway {
+  from {
+    transform: rotate(calc(var(--sway) * -1));
+  }
+  to {
+    transform: rotate(var(--sway));
+  }
+}
+
+@keyframes santa-tilt {
+  from {
+    transform: rotate(calc(var(--tilt) * -1));
+  }
+  to {
+    transform: rotate(var(--tilt));
+  }
+}
+
+@keyframes santa-arm-l {
+  from {
+    transform: rotate(var(--al-a));
+  }
+  to {
+    transform: rotate(var(--al-b));
+  }
+}
+
+@keyframes santa-arm-r {
+  from {
+    transform: rotate(var(--ar-a));
+  }
+  to {
+    transform: rotate(var(--ar-b));
+  }
+}
+
+@keyframes santa-leg {
+  from {
+    transform: rotate(calc(var(--leg) * -1));
+  }
+  to {
+    transform: rotate(var(--leg));
+  }
+}
+
+/* Moonwalk also glides sideways. */
+.santa[data-dance="moonwalk"] .santa-body {
+  animation: santa-glide calc(var(--beat) * 4) ease-in-out infinite alternate;
+}
+
+@keyframes santa-glide {
+  from {
+    transform: translate3d(calc(var(--slide) * -1), 0, 0);
+  }
+  to {
+    transform: translate3d(var(--slide), 0, 0);
+  }
+}
+
+/* Scroll reveal: only where scroll-driven animations exist; everywhere else content just shows. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
