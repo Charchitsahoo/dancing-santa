@@ -62,7 +62,7 @@ export function PhotoDropzone({ disabled, disabledReason, onSelect }: PhotoDropz
         <p className="mt-1 text-sm text-muted-foreground">
           {disabled && disabledReason
             ? disabledReason
-            : `JPG, PNG or WebP, up to ${UPLOAD_LIMITS.maxBytes / (1024 * 1024)} MB. A clear, front-facing photo works best.`}
+            : `JPG, PNG or WebP, up to ${UPLOAD_LIMITS.maxBytes / (1024 * 1024)} MB. A clear, front-facing photo works best. Group photo? You can pick your face next.`}
         </p>
       </div>
 

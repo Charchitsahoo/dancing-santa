@@ -2,9 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useStudio, type Analysis } from "@/components/studio/studio-provider";
-
-type ReadyAnalysis = Extract<Analysis, { status: "ready" }>;
+import { useStudio, type ReadyAnalysis } from "@/components/studio/studio-provider";
 
 /**
  * For the steps after the photo: returns the ready face analysis, or `null` while it is not.
@@ -14,7 +12,7 @@ type ReadyAnalysis = Extract<Analysis, { status: "ready" }>;
 export function useRequireFace(): ReadyAnalysis | null {
   const { analysis } = useStudio();
   const router = useRouter();
-  const missing = analysis.status === "idle" || analysis.status === "failed";
+  const missing = analysis.status === "idle" || analysis.status === "failed" || analysis.status === "cropping";
 
   useEffect(() => {
     if (missing) router.replace("/create");

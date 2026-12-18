@@ -11,11 +11,13 @@ import {
   type ReactNode,
 } from "react";
 import {
-  analyzePhoto,
-  createFaceSprite,
-  estimateSkinTone,
+  buildSpriteFromCrop,
+  cropForFace,
+  defaultCropArea,
   preloadFaceDetector,
+  preparePhoto,
   type AnalysisStage,
+  type CropSettings,
 } from "@/features/face";
 import { isAbortError } from "@/lib/async";
 import { toAppErrorCode } from "@/lib/errors";
@@ -34,25 +36,50 @@ export interface PhotoInfo {
   previewUrl: string;
 }
 
+/** What the crop editor needs, and what "Adjust Crop" brings back. */
+interface CropContext {
+  /** The decoded, upright photo. Kept until the photo is cleared so the crop can be redone. */
+  source: ImageBitmap;
+  imageSize: ImageSize;
+  /** Faces the detector found (largest first). Empty if it found none or could not run. */
+  faces: DetectedFace[];
+  /** False when the face model could not load: crops are then built from the guide alone. */
+  detector: boolean;
+  crop: CropSettings;
+}
+
+export type ReadyAnalysis = CropContext & {
+  status: "ready";
+  /** The face inside the cropped image. */
+  face: DetectedFace;
+  sprite: ImageBitmap;
+  /** The person's own skin tone, sampled from the sprite. */
+  skinTone: string;
+  /** The user's crop as an image: what the sprite was actually made from. */
+  bitmap: ImageBitmap;
+  /** True if automatic detection refined the crop; false if the hand-made crop was used as framed. */
+  detected: boolean;
+};
+
+/** Why the editor opened, so it can say something helpful. */
+export type CropReason = "manual" | "no-face" | "several" | "no-detector" | "adjust";
+
+export type CroppingAnalysis = CropContext & {
+  status: "cropping";
+  reason: CropReason;
+  /** True while the face cut-out is being made from the chosen crop. */
+  applying: boolean;
+  error: AppErrorCode | null;
+  /** The preview we came from, so "Cancel" can go back to it. */
+  previous: ReadyAnalysis | null;
+};
+
 export type Analysis =
   | { status: "idle" }
   | { status: "working"; stage: "validating" | AnalysisStage }
-  | {
-      status: "ready";
-      face: DetectedFace;
-      sprite: ImageBitmap;
-      /** The person's own skin tone, sampled from the sprite. */
-      skinTone: string;
-      bitmap: ImageBitmap;
-      imageSize: ImageSize;
-    }
-  | {
-      status: "failed";
-      code: AppErrorCode;
-      faces: DetectedFace[];
-      imageSize: ImageSize | null;
-      bitmap: ImageBitmap | null;
-    };
+  | ReadyAnalysis
+  | CroppingAnalysis
+  | { status: "failed"; code: AppErrorCode };
 
 export type VideoState =
   | { status: "idle" }
@@ -79,8 +106,12 @@ interface StudioContextValue {
   setConsent: (value: boolean) => void;
   selectFile: (file: File) => void;
   retry: () => void;
-  /** After MULTIPLE_FACES: carry on with the largest face. */
-  acceptLargestFace: () => void;
+  /** Builds the face from the crop chosen in the editor, then shows the preview. */
+  applyCrop: (settings: CropSettings) => void;
+  /** From the preview: back to the crop editor with the same settings. */
+  adjustCrop: () => void;
+  /** From the editor, when it was opened from a preview: keep the previous crop. */
+  cancelAdjust: () => void;
   clearPhoto: () => void;
 }
 
@@ -99,8 +130,8 @@ export function useStudio(): StudioContextValue {
 }
 
 function bitmapsOf(a: Analysis): ImageBitmap[] {
-  if (a.status === "ready") return [a.bitmap, a.sprite];
-  if (a.status === "failed" && a.bitmap) return [a.bitmap];
+  if (a.status === "ready") return [a.source, a.bitmap, a.sprite];
+  if (a.status === "cropping") return [a.source, ...(a.previous ? [a.previous.bitmap, a.previous.sprite] : [])];
   return [];
 }
 
@@ -187,7 +218,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (!validation.ok) {
         fileRef.current = null;
         commitPhoto(null);
-        commitAnalysis({ status: "failed", code: validation.code, faces: [], imageSize: null, bitmap: null });
+        commitAnalysis({ status: "failed", code: validation.code });
         return;
       }
 
@@ -196,7 +227,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
       let outcome;
       try {
-        outcome = await analyzePhoto(file, {
+        outcome = await preparePhoto(file, {
           signal,
           onStage: (stage) => {
             if (!signal.aborted) commitAnalysis({ status: "working", stage });
@@ -207,12 +238,69 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (signal.aborted) {
-        // A newer photo replaced this one while it was processing: just free its memory.
-        release(outcome, null);
+      if (outcome.status === "failed") {
+        if (!signal.aborted) commitAnalysis({ status: "failed", code: outcome.code });
         return;
       }
-      commitAnalysis(outcome);
+      if (signal.aborted) {
+        // A newer photo replaced this one while it was processing: just free its memory.
+        outcome.source.close();
+        return;
+      }
+
+      const { source, imageSize, faces, verdict, detector } = outcome;
+
+      // Exactly one clear face: crop it for the person and go straight to the preview.
+      if (verdict === "one") {
+        const crop = cropForFace(faces[0], imageSize, 0);
+        commitAnalysis({ status: "working", stage: "cutting-out" });
+        try {
+          const built = await buildSpriteFromCrop(source, crop, detector);
+          if (signal.aborted) {
+            built.cropped.close();
+            built.sprite.close();
+            source.close();
+            return;
+          }
+          commitAnalysis({
+            status: "ready",
+            source,
+            imageSize,
+            faces,
+            detector,
+            crop,
+            face: built.face,
+            sprite: built.sprite,
+            skinTone: built.skinTone,
+            bitmap: built.cropped,
+            detected: built.detected,
+          });
+          return;
+        } catch {
+          // Fall through to the editor: the person can still position the face themselves.
+        }
+      }
+
+      if (signal.aborted) {
+        source.close();
+        return;
+      }
+      // No face, several faces, or detection unavailable: the person frames it by hand.
+      commitAnalysis({
+        status: "cropping",
+        reason: !detector ? "no-detector" : verdict === "several" ? "several" : "no-face",
+        source,
+        imageSize,
+        faces,
+        detector,
+        crop:
+          verdict === "several" && faces.length > 0
+            ? cropForFace(faces[0], imageSize, 0)
+            : { area: defaultCropArea(imageSize), rotation: 0, faceIndex: null },
+        applying: false,
+        error: null,
+        previous: null,
+      });
     },
     [commitAnalysis, commitPhoto],
   );
@@ -221,23 +309,66 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     if (fileRef.current) void selectFile(fileRef.current);
   }, [selectFile]);
 
-  const acceptLargestFace = useCallback(() => {
+  const applyCrop = useCallback(
+    (settings: CropSettings) => {
+      const current = analysisRef.current;
+      if (current.status !== "cropping" || current.applying) return;
+      commitAnalysis({ ...current, crop: settings, applying: true, error: null });
+
+      void (async () => {
+        try {
+          const built = await buildSpriteFromCrop(current.source, settings, current.detector);
+          const now = analysisRef.current;
+          if (now.status !== "cropping" || now.source !== current.source) {
+            // The photo was cleared or replaced meanwhile.
+            built.cropped.close();
+            built.sprite.close();
+            return;
+          }
+          commitAnalysis({
+            status: "ready",
+            source: current.source,
+            imageSize: current.imageSize,
+            faces: current.faces,
+            detector: current.detector,
+            crop: settings,
+            face: built.face,
+            sprite: built.sprite,
+            skinTone: built.skinTone,
+            bitmap: built.cropped,
+            detected: built.detected,
+          });
+        } catch (error) {
+          const now = analysisRef.current;
+          if (now.status === "cropping" && now.source === current.source) {
+            commitAnalysis({ ...current, crop: settings, applying: false, error: toAppErrorCode(error, "DETECTION_FAILED") });
+          }
+        }
+      })();
+    },
+    [commitAnalysis],
+  );
+
+  const adjustCrop = useCallback(() => {
     const current = analysisRef.current;
-    if (current.status !== "failed" || current.code !== "MULTIPLE_FACES" || !current.bitmap) return;
-    const face = current.faces[0];
-    try {
-      const sprite = createFaceSprite(current.bitmap, face);
-      commitAnalysis({
-        status: "ready",
-        face,
-        sprite,
-        skinTone: estimateSkinTone(sprite),
-        bitmap: current.bitmap,
-        imageSize: current.imageSize ?? { width: current.bitmap.width, height: current.bitmap.height },
-      });
-    } catch {
-      commitAnalysis({ ...current, code: "DETECTION_FAILED", faces: [] });
-    }
+    if (current.status !== "ready") return;
+    commitAnalysis({
+      status: "cropping",
+      reason: "adjust",
+      source: current.source,
+      imageSize: current.imageSize,
+      faces: current.faces,
+      detector: current.detector,
+      crop: current.crop,
+      applying: false,
+      error: null,
+      previous: current,
+    });
+  }, [commitAnalysis]);
+
+  const cancelAdjust = useCallback(() => {
+    const current = analysisRef.current;
+    if (current.status === "cropping" && current.previous) commitAnalysis(current.previous);
   }, [commitAnalysis]);
 
   // Any change to what the video would show makes an existing video out of date, so it is dropped.
@@ -344,7 +475,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setConsent,
       selectFile,
       retry,
-      acceptLargestFace,
+      applyCrop,
+      adjustCrop,
+      cancelAdjust,
       clearPhoto,
     }),
     [
@@ -362,7 +495,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setConsent,
       selectFile,
       retry,
-      acceptLargestFace,
+      applyCrop,
+      adjustCrop,
+      cancelAdjust,
       clearPhoto,
     ],
   );

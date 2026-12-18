@@ -18,15 +18,14 @@ test.describe("upload and face detection", () => {
     await expectNoHorizontalScroll(page);
   });
 
-  test("a real face is found and the person can continue", async ({ page }) => {
+  test("a real face is found, previewed, and the person can confirm or retake", async ({ page }) => {
     const errors = watchErrors(page);
     await uploadPhoto(page, FACE_PHOTO);
-    await expect(page.getByRole("link", { name: "Choose a dance" })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole("link", { name: "Confirm" })).toBeVisible({ timeout: 45_000 });
     expect(errors).toEqual([]);
 
-    // Clearing the photo goes back to the empty upload screen.
-    await page.getByRole("button", { name: "Clear photo" }).click();
-    await expect(page.getByRole("link", { name: "Choose a dance" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Retake" }).click();
+    await expect(page.getByRole("link", { name: "Confirm" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Browse files" })).toBeVisible();
   });
 
@@ -51,9 +50,16 @@ test.describe("upload and face detection", () => {
     await expect(errorNotice(page)).toContainText(/file type|isn't what it says/);
   });
 
-  test("a photo with no face gives a friendly message and a way to retry", async ({ page }) => {
+  test("a photo with no face opens the crop editor instead of a dead end", async ({ page }) => {
     await uploadPhoto(page, { name: "blank.png", mimeType: "image/png", buffer: blankPng() });
-    await expect(errorNotice(page)).toContainText("No face found", { timeout: 60_000 });
-    await expect(page.getByRole("link", { name: "Choose a dance" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Position your face inside the frame." })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/couldn't spot a face automatically/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Confirm" })).toHaveCount(0);
+
+    // ...and framing it by hand works without any detection.
+    await page.getByRole("button", { name: "Preview crop" }).click();
+    await expect(page.getByText(/Cropped by you/)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("link", { name: "Confirm" }).click();
+    await page.waitForURL("**/create/dance");
   });
 });

@@ -39,3 +39,19 @@ export const FACE_SPRITE = {
   /** Soft elliptical mask that hides the edges of the crop. */
   mask: { cx: 0.5, cy: 0.52, rx: 0.34, ry: 0.45, feather: 0.22 },
 } as const;
+
+/**
+ * The crop frame is a square. Its oval guide is the same ellipse as the sprite mask, and the eyes
+ * sit where the sprite wants them, so a face lined up with the guide needs no further transform.
+ */
+export const CROP_FRAME = {
+  /** Longest side of the cropped image that goes into the pipeline. */
+  maxOutput: 768,
+  minOutput: 256,
+  /** Zoom range of the editor (1 = the whole short side of the photo fits the frame). */
+  maxZoom: 16,
+  /** A face found inside the user's crop only counts if it is roughly where the guide is. */
+  detectMaxCenterOffset: 0.28,
+  detectMinSize: 0.16,
+  detectMaxSize: 0.92,
+} as const;

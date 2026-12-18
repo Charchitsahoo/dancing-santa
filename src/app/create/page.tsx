@@ -11,7 +11,7 @@ export default function CreatePage() {
     <>
       <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">Add your photo</h1>
       <p className="mb-8 mt-3 max-w-xl text-lg text-muted-foreground">
-        Face detection runs right here in your browser. Your photo is never uploaded.
+        We find your face automatically, and you can crop it yourself any time. It all happens in your browser: your photo is never uploaded.
       </p>
       <UploadStep />
     </>

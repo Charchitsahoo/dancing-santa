@@ -9,6 +9,8 @@ export const UPLOAD_LIMITS = {
   minDimension: 256,
   /** Photos are downscaled to this long edge before detection to save memory and time. */
   workingLongEdge: 1024,
+  /** The crop editor works on a sharper copy, so a small face in a group photo still gets enough pixels. */
+  cropLongEdge: 2048,
 } as const;
 
 /** Output video settings. Vertical 9:16 suits phone sharing. */

@@ -19,7 +19,7 @@ export function computeScaledSize(
  * - Decoding happens off the main thread inside the browser.
  * - Downscaling to a working size keeps detection fast and memory low on phones.
  */
-export async function decodeImage(file: Blob): Promise<ImageBitmap> {
+export async function decodeImage(file: Blob, longEdge: number = UPLOAD_LIMITS.workingLongEdge): Promise<ImageBitmap> {
   let full: ImageBitmap;
   try {
     full = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -32,7 +32,7 @@ export async function decodeImage(file: Blob): Promise<ImageBitmap> {
     throw new AppError("IMAGE_TOO_SMALL");
   }
 
-  const target = computeScaledSize(full.width, full.height, UPLOAD_LIMITS.workingLongEdge);
+  const target = computeScaledSize(full.width, full.height, longEdge);
   if (target.scale === 1) return full;
 
   try {

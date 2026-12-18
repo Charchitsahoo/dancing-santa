@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
-import { FACE_PHOTO, uploadPhoto, watchErrors } from "./helpers";
+import { FACE_PHOTO, confirmCrop, uploadPhoto, watchErrors } from "./helpers";
 
 async function reachCustomize(page: import("@playwright/test").Page) {
   await uploadPhoto(page, FACE_PHOTO);
-  await page.getByRole("link", { name: "Choose a dance" }).click({ timeout: 45_000 });
+  await confirmCrop(page);
   await page.waitForURL("**/create/dance");
   await page.getByText("Bollywood Santa").click();
   await page.getByRole("link", { name: "Customize" }).click();
@@ -70,7 +70,7 @@ test.describe("full flow: photo to downloaded video", () => {
     // Start again clears the session, and the result page then sends people back.
     await page.getByRole("link", { name: "Start again" }).click();
     await page.waitForURL("**/create");
-    await expect(page.getByRole("link", { name: "Choose a dance" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Confirm" })).toHaveCount(0);
     await page.goto("/create/result");
     await expect(page).toHaveURL(/\/create$/);
 
@@ -79,7 +79,7 @@ test.describe("full flow: photo to downloaded video", () => {
 
   test("every dance can be previewed and chosen with the keyboard", async ({ page }) => {
     await uploadPhoto(page, FACE_PHOTO);
-    await page.getByRole("link", { name: "Choose a dance" }).click({ timeout: 45_000 });
+    await confirmCrop(page);
     await page.waitForURL("**/create/dance");
     const radios = page.getByRole("radio");
     await expect(radios).toHaveCount(5);

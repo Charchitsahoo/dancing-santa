@@ -68,3 +68,8 @@ export async function expectNoHorizontalScroll(page: Page) {
 export function errorNotice(page: Page) {
   return page.locator('[role="alert"]:not(#__next-route-announcer__)');
 }
+
+/** From the preview of an automatically framed face: press Confirm. */
+export async function confirmCrop(page: Page) {
+  await page.getByRole("link", { name: "Confirm" }).click({ timeout: 60_000 });
+}
