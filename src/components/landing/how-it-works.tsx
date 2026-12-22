@@ -22,7 +22,7 @@ const STEPS: readonly Step[] = [
   {
     icon: Palette,
     title: "Choose the moves",
-    body: "Five dances and five Christmas backdrops. Preview the result before you make the video.",
+    body: "Eight dances and five Christmas backdrops. Preview the result before you make the video.",
   },
   {
     icon: Download,

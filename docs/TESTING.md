@@ -58,7 +58,7 @@ Do this on a real phone and on your desktop, after each deploy.
 
 - [ ] Landing page looks right and the Santa and string lights are animating.
 - [ ] Upload a selfie, then a group photo (should say more than one face), then a landscape (no face).
-- [ ] Each of the five dances looks different and moves on the beat.
+- [ ] Each of the eight dances looks different and moves on the beat.
 - [ ] Make a video. Progress moves. The result plays **with sound**.
 - [ ] Download the MP4 and play it in your phone's gallery or WhatsApp.
 - [ ] The Share button appears on a phone, and sharing sends the file.

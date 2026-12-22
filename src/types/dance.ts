@@ -1,4 +1,13 @@
-export const DANCE_IDS = ["disco", "hip-hop", "bollywood", "moonwalk", "christmas-party"] as const;
+export const DANCE_IDS = [
+  "bollywood",
+  "hip-hop",
+  "disco",
+  "moonwalk",
+  "breakdance",
+  "funny",
+  "edm",
+  "christmas-party",
+] as const;
 
 export type DanceId = (typeof DANCE_IDS)[number];
 

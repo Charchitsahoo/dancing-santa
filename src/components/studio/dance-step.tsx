@@ -26,7 +26,7 @@ export function DanceStep() {
     <div className="grid gap-8">
       <fieldset>
         <legend className="sr-only">Dance style</legend>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {DANCES.map((dance) => {
             const selected = composition.danceId === dance.id;
             return (

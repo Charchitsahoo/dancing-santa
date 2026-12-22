@@ -46,7 +46,7 @@ test.describe("full flow: photo to downloaded video", () => {
     expect(bytes.includes(Buffer.from("moov"))).toBe(true);
     expect(bytes.includes(Buffer.from("avc1"))).toBe(true);
 
-    // The player shows the same video: portrait 720x1280, 10 s Bollywood dance, and it really plays.
+    // The player shows the same video: portrait 720x1280, 11.4 s Bollywood dance, and it really plays.
     const state = await page.evaluate(async () => {
       const v = document.querySelector("video")!;
       v.muted = true;
@@ -55,8 +55,8 @@ test.describe("full flow: photo to downloaded video", () => {
       return { w: v.videoWidth, h: v.videoHeight, dur: v.duration, t: v.currentTime, paused: v.paused };
     });
     expect(state).toMatchObject({ w: 720, h: 1280, paused: false });
-    expect(state.dur).toBeGreaterThan(9.5);
-    expect(state.dur).toBeLessThan(10.5);
+    expect(state.dur).toBeGreaterThan(11);
+    expect(state.dur).toBeLessThan(12);
     expect(state.t).toBeGreaterThan(0.5);
 
     // Changing a setting discards the video and makes a new one.
@@ -82,7 +82,7 @@ test.describe("full flow: photo to downloaded video", () => {
     await confirmCrop(page);
     await page.waitForURL("**/create/dance");
     const radios = page.getByRole("radio");
-    await expect(radios).toHaveCount(5);
+    await expect(radios).toHaveCount(8);
     await radios.first().focus();
     await page.keyboard.press("ArrowRight");
     await expect(radios.nth(1)).toBeChecked();

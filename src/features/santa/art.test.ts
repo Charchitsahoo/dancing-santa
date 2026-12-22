@@ -65,12 +65,12 @@ describe("sprite boxes", () => {
     // The pieces that stick out furthest: the pom-pom, the boots, the gloves and the beard's tip.
     const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y: number) =>
       x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-    expect(inside(PART_BOXES.head, 249, 70)).toBe(true);
-    expect(inside(PART_BOXES.head, 160, 214)).toBe(true);
-    expect(inside(PART_BOXES.head, 160, 16)).toBe(true);
-    expect(inside(PART_BOXES.legL, 100, 388)).toBe(true);
-    expect(inside(PART_BOXES.legR, 222, 388)).toBe(true);
-    expect(inside(PART_BOXES.armL, 47, 252)).toBe(true);
-    expect(inside(PART_BOXES.armR, 273, 252)).toBe(true);
+    expect(inside(PART_BOXES.hat, 249, 70)).toBe(true);
+    expect(inside(PART_BOXES.hat, 160, 16)).toBe(true);
+    expect(inside(PART_BOXES.brim, 216, 102)).toBe(true);
+    expect(inside(PART_BOXES.beard, 160, 214)).toBe(true);
+    expect(inside(PART_BOXES.boot, 222, 388)).toBe(true);
+    expect(inside(PART_BOXES.cuff, 269, 253)).toBe(true);
+    expect(inside(PART_BOXES.coat, 232, 318)).toBe(true);
   });
 });

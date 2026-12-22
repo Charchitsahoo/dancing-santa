@@ -68,8 +68,38 @@ const GROOVES: Record<DanceId, Groove> = {
     bells: "4...2...3...5...",
     swing: 0.12,
   },
+  breakdance: {
+    kick: "1001001000100100",
+    snare: "0000100000001000",
+    hat: "1011101110111011",
+    openHat: "0000000000000100",
+    bass: ["0", ".", ".", "0", ".", ".", "3", ".", "0", ".", "5", ".", ".", "3", ".", "."],
+    rootHz: 52,
+    bells: "..7...5...7.9...",
+    swing: 0.1,
+  },
+  funny: {
+    kick: "1000000010000000",
+    snare: "0000100000001000",
+    hat: "0010001000100011",
+    openHat: "0000000000000000",
+    bass: ["0", ".", ".", ".", "7", ".", ".", ".", "0", ".", ".", ".", "7", ".", "5", "3"],
+    rootHz: 65,
+    bells: "5.6.5...7.8.7.9.",
+    swing: 0.16,
+  },
+  edm: {
+    kick: "1000100010001000",
+    snare: "0000100000001000",
+    hat: "1010101010101010",
+    openHat: "0010001000100010",
+    bass: [".", ".", "0", "0", ".", ".", "0", "0", ".", ".", "7", "7", ".", ".", "5", "12"],
+    rootHz: 49,
+    bells: "9.9.>.9.7.9.>.>.",
+    swing: 0,
+  },
   "christmas-party": {
-    kick: "1010101010101010",
+    kick: "1000001010000010",
     snare: "0000100000001000",
     hat: "0101010101010101",
     openHat: "0000000000000000",
@@ -159,6 +189,20 @@ export function synthesizeSoundtrack(danceId: DanceId, sampleRate = AUDIO_SAMPLE
         prev = x;
         return hp * Math.exp(-t * 14) * 0.18;
       });
+    }
+
+    // a crash where each phrase of eight counts begins, and a fill leading into it, like the choreography
+    if (step % 32 === 0) {
+      let prev = 0;
+      add(at, 1.1, (_n, t) => {
+        const x = noise();
+        const hp = x - prev;
+        prev = x;
+        return hp * Math.exp(-t * 4) * 0.2;
+      });
+    }
+    if (step % 32 >= 28 && groove.snare[inBar] !== "1") {
+      add(at, 0.12, (_n, t) => (noise() * 0.4 + Math.sin(2 * Math.PI * (170 + 25 * (step % 4)) * t) * 0.4) * Math.exp(-t * 26) * 0.7);
     }
 
     const bassNote = groove.bass[inBar];

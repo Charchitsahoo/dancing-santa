@@ -9,8 +9,8 @@ test.describe("public pages", () => {
     await expect(page.getByText("Photos are never uploaded").first()).toBeVisible();
     await expectNoHorizontalScroll(page);
 
-    // The five dances are all offered.
-    for (const name of ["Disco", "Hip-Hop", "Bollywood", "Moonwalk", "Christmas Party"]) {
+    // Every dance is offered.
+    for (const name of ["Bollywood", "Hip-Hop", "Disco", "Moonwalk", "Breakdance", "Funny", "EDM Party", "Classic Christmas"]) {
       await expect(page.getByText(name).first()).toBeAttached();
     }
 

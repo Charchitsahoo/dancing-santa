@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Dancer } from "@/components/landing/dancer";
 import { SantaArt } from "@/components/landing/santa-art";
 import { getDance } from "@/config/dances";
+import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
+import { cn } from "@/lib/utils";
 import type { DanceId } from "@/types/dance";
 import { emitMagic, onMagic } from "./magic-bus";
 
@@ -12,6 +15,8 @@ import { emitMagic, onMagic } from "./magic-bus";
  */
 export function HeroSanta() {
   const [dance, setDance] = useState<DanceId>("disco");
+  const [ready, setReady] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const btn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -52,7 +57,9 @@ export function HeroSanta() {
         className="santa-hit relative block w-full cursor-pointer rounded-[2rem] outline-offset-4 focus-visible:outline-2 focus-visible:outline-gold-300"
         aria-label={`Santa is doing the ${getDance(dance).name} dance. Press him for a burst of Christmas magic.`}
       >
-        <SantaArt dance={dance} className="w-full drop-shadow-[0_24px_40px_rgb(0_0_0/0.45)]" />
+        {/* The drawing is there from the first paint; the dancer takes over once it is running. */}
+        <SantaArt className={cn("absolute left-[4%] top-[11.5%] w-[92%] transition-opacity duration-300", ready && "opacity-0")} />
+        <Dancer dance={dance} playing={!reducedMotion} onReady={() => setReady(true)} className="relative w-full" />
       </button>
       <p aria-hidden className="tap-hint pointer-events-none absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-gold-300/40 bg-forest-950/80 px-3 py-1 text-xs font-semibold text-gold-200 backdrop-blur-sm">
         ✨ Tap Santa

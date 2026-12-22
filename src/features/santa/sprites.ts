@@ -1,11 +1,11 @@
-import { ARM_LEFT, ARM_RIGHT, COAT, COLLAR, LEG_LEFT, LEG_RIGHT, type Shape } from "./art";
+import { BACK_HAIR, BOOT, COAT_BASE, COAT_FRONT, COLLAR, CUFF, HAT_BRIM, HAT_CROWN, type Shape } from "./art";
 import type { Ctx2D } from "./ctx";
 import { drawShapes } from "./draw-shapes";
 
 /**
- * Santa's parts are rigid: they move and turn but never change shape. So each part is painted
- * once into a small canvas (fur, gradients and all) and every frame just stamps those canvases at
- * the right angle. That makes a frame cost the same however detailed the artwork is.
+ * Each piece of Santa's artwork (fur, gradients and all) is painted once into a small canvas, and
+ * every frame just places those canvases. That makes a frame cost the same however detailed the
+ * artwork is. Sleeves and trouser legs are the exception: they bend, so draw-santa.ts draws them.
  */
 
 export interface Sprite {
@@ -18,14 +18,21 @@ export interface Sprite {
 }
 
 export interface SantaSprites {
-  legL: Sprite;
-  legR: Sprite;
-  armL: Sprite;
-  armR: Sprite;
-  /** Coat and collar. */
-  body: Sprite;
-  head: Sprite;
+  /** The coat without its front, so the front can slide round when he turns. */
+  coat: Sprite;
+  /** Fur opening, buckle and buttons. */
+  coatFront: Sprite;
+  boot: Sprite;
+  cuff: Sprite;
+  hair: Sprite;
+  hat: Sprite;
+  brim: Sprite;
+  face: Sprite;
+  beard: Sprite;
 }
+
+/** The pieces that depend on whose face it is. */
+export type FaceSprites = Pick<SantaSprites, "face" | "beard">;
 
 export interface Box {
   x: number;
@@ -36,12 +43,15 @@ export interface Box {
 
 /** Boxes in art units. Each one has a few units of margin around its part so nothing is cut off. */
 export const PART_BOXES = {
-  legL: { x: 92, y: 292, w: 82, h: 100 },
-  legR: { x: 146, y: 292, w: 82, h: 100 },
-  armL: { x: 36, y: 182, w: 96, h: 100 },
-  armR: { x: 188, y: 182, w: 96, h: 100 },
-  body: { x: 80, y: 156, w: 160, h: 170 },
-  head: { x: 94, y: 6, w: 164, h: 218 },
+  coat: { x: 80, y: 156, w: 160, h: 170 },
+  coatFront: { x: 134, y: 156, w: 52, h: 170 },
+  boot: { x: 146, y: 346, w: 82, h: 46 },
+  cuff: { x: 230, y: 222, w: 44, h: 40 },
+  hair: { x: 108, y: 74, w: 104, h: 104 },
+  hat: { x: 110, y: 6, w: 148, h: 92 },
+  brim: { x: 104, y: 70, w: 120, h: 40 },
+  face: { x: 112, y: 77, w: 96, h: 96 },
+  beard: { x: 94, y: 76, w: 132, h: 148 },
 } as const satisfies Record<keyof SantaSprites, Box>;
 
 /**
@@ -60,17 +70,18 @@ export function paintSprite(box: Box, pixelsPerUnit: number, draw: (ctx: Ctx2D) 
 
 const parts = (list: readonly Shape[]) => (ctx: Ctx2D) => drawShapes(ctx, list);
 
-/** Everything except the head, which depends on the person's face. */
-export function paintBodySprites(pixelsPerUnit: number): Omit<SantaSprites, "head"> {
+/** Everything except the face and beard, which depend on the photo. */
+export function paintBodySprites(pixelsPerUnit: number): Omit<SantaSprites, keyof FaceSprites> {
+  const paint = (name: Exclude<keyof SantaSprites, keyof FaceSprites>, list: readonly Shape[]) =>
+    paintSprite(PART_BOXES[name], pixelsPerUnit, parts(list));
   return {
-    legL: paintSprite(PART_BOXES.legL, pixelsPerUnit, parts(LEG_LEFT)),
-    legR: paintSprite(PART_BOXES.legR, pixelsPerUnit, parts(LEG_RIGHT)),
-    armL: paintSprite(PART_BOXES.armL, pixelsPerUnit, parts(ARM_LEFT)),
-    armR: paintSprite(PART_BOXES.armR, pixelsPerUnit, parts(ARM_RIGHT)),
-    body: paintSprite(PART_BOXES.body, pixelsPerUnit, (ctx) => {
-      drawShapes(ctx, COAT);
-      drawShapes(ctx, COLLAR);
-    }),
+    coat: paint("coat", [...COAT_BASE, ...COLLAR]),
+    coatFront: paint("coatFront", COAT_FRONT),
+    boot: paint("boot", BOOT),
+    cuff: paint("cuff", CUFF),
+    hair: paint("hair", BACK_HAIR),
+    hat: paint("hat", HAT_CROWN),
+    brim: paint("brim", HAT_BRIM),
   };
 }
 

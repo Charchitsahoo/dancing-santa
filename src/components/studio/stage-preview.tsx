@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createStageRenderer, STAGE_ASPECT, type StageRenderer } from "@/features/santa/stage";
 import type { SantaFace } from "@/features/santa/draw-santa";
+import { music } from "@/components/magic/music-engine";
+import { DanceClock } from "@/features/santa/dance-clock";
 import { cn } from "@/lib/utils";
 import type { BackgroundId, DanceId } from "@/types/dance";
 import type { FaceAdjustment } from "@/types/face";
@@ -20,18 +22,16 @@ interface StagePreviewProps {
 }
 
 const MAX_PIXEL_WIDTH = 720;
-const FRAME_INTERVAL_MS = 1000 / 30;
-/** The pose shown while paused: a moment with arms and head clearly in motion. */
-const POSTER_TIME_SEC = 1.0;
+const FRAME_INTERVAL_MS = 1000 / 60;
 
 /**
  * Live canvas preview of the stage (background, dancing Santa, the person's face).
- * It only runs while it is `playing`, on screen and the tab is visible, and draws at 30 fps at most.
+ * While the page's music plays, the dance follows its beat. It only runs while it is `playing`, on screen and the tab is visible, and draws at 60 fps at most.
  */
 export function StagePreview({ danceId, backgroundId, face, adjustment, playing, label, className }: StagePreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<StageRenderer | null>(null);
-  const timeRef = useRef(POSTER_TIME_SEC);
+  const clockRef = useRef(new DanceClock(danceId, music.getSongBeat));
   const visibleRef = useRef(true);
   const drawRef = useRef<() => void>(() => {});
   const [pixelWidth, setPixelWidth] = useState(0);
@@ -79,7 +79,7 @@ export function StagePreview({ danceId, backgroundId, face, adjustment, playing,
     drawRef.current = () => {
       if (!ctx) return;
       try {
-        renderer.render(ctx, timeRef.current);
+        renderer.render(ctx, clockRef.current.seconds);
       } catch {
         // A bitmap closed by a photo change can throw for one frame; the next config redraws.
       }
@@ -94,7 +94,7 @@ export function StagePreview({ danceId, backgroundId, face, adjustment, playing,
 
   // Dance changed: start it from the top.
   useEffect(() => {
-    timeRef.current = POSTER_TIME_SEC;
+    clockRef.current.setDance(danceId);
   }, [danceId]);
 
   // Any change to what's shown: redraw right away, even while paused.
@@ -129,7 +129,7 @@ export function StagePreview({ danceId, backgroundId, face, adjustment, playing,
       const dt = now - last;
       if (dt < FRAME_INTERVAL_MS - 1) return;
       last = now;
-      timeRef.current += Math.min(dt, 100) / 1000;
+      clockRef.current.advance(dt / 1000);
       drawRef.current();
     };
     frame = requestAnimationFrame(tick);

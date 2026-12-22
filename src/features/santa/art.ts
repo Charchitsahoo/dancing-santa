@@ -374,6 +374,27 @@ export const HAT: Shape[] = [
   fur("furPom", ellipsePath(236, 70, 13, 13), { x: 223, y: 57, w: 26, h: 26 }, "radial", 70, 6, 91),
 ];
 
+/* ---- the same artwork cut into the pieces the dancing rig moves separately ---- */
+
+const isFront = (i: number) => i === 10 || i === 11 || i >= 15; // fur opening, buckle and buttons in COAT
+export const COAT_BASE: Shape[] = COAT.filter((_, i) => !isFront(i));
+export const COAT_FRONT: Shape[] = [
+  ...COAT.slice(10, 12),
+  { kind: "rect", x: 148, y: 238, width: 24, height: 24, fill: { gradient: "belt" } },
+  ...COAT.slice(15),
+];
+/** A boot with its fur cuff, toes to the right. */
+export const BOOT: Shape[] = LEG_RIGHT.slice(3);
+/** The fur at the end of a sleeve. */
+export const CUFF: Shape[] = ARM_RIGHT.slice(3, 5);
+export const HAT_CROWN: Shape[] = [...HAT.slice(0, 4), ...HAT.slice(6)];
+export const HAT_BRIM: Shape[] = HAT.slice(4, 6);
+/** The back of his head, seen when he turns round. */
+export const BACK_HAIR: Shape[] = [
+  { kind: "circle", cx: 160, cy: 126, r: 48, fill: { gradient: "beard" } },
+  fur("furBack", ellipsePath(160, 126, 48, 48), { x: 112, y: 78, w: 96, h: 96 }, "down", 240, 13, 95),
+];
+
 /** Every fur patch in the artwork. The landing page defines them once for all its Santas. */
 export function allFurShapes(): Extract<Shape, { kind: "fur" }>[] {
   const lists: readonly Shape[][] = [

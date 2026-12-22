@@ -90,7 +90,7 @@ export function startSurprise(): void {
     emitMagic({ type: "fireworks", count: 9, big: true });
     emitMagic({ type: "confetti", count: 220 });
     burstAtSanta(2.6);
-    dance(4);
+    emitMagic({ type: "dance", id: "edm" });
     setMagicState({ phase: "merry" });
   });
   at((SHOW_BARS + 1) * BAR_MS, () => emitMagic({ type: "fireworks", count: 5, big: true }));

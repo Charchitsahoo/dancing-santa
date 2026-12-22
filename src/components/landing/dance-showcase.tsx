@@ -1,21 +1,21 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { DANCES, formatDuration, getDanceDurationSec } from "@/config/dances";
-import { cn } from "@/lib/utils";
 import type { DanceId } from "@/types/dance";
+import { Dancer } from "./dancer";
 
 /**
- * Five dance cards. Only one Santa animates at a time, which keeps the page light on phones:
+ * The dance cards. Only one Santa animates at a time, which keeps the page light on phones:
  * the Preview button on each card picks which one, so it works the same with mouse, touch and keyboard.
  * The card's heading and details are plain HTML, so the section reads fine without JS.
  */
-export function DanceShowcase({ art }: { art: Record<DanceId, ReactNode> }) {
+export function DanceShowcase() {
   const [activeId, setActiveId] = useState<DanceId | null>(null);
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {DANCES.map((dance) => {
         const playing = activeId === dance.id;
         return (
@@ -29,13 +29,7 @@ export function DanceShowcase({ art }: { art: Record<DanceId, ReactNode> }) {
                 background: `radial-gradient(70% 60% at 50% 55%, ${dance.accent}38, transparent 72%)`,
               }}
             >
-              {/* The figure is drawn on the server and passed in, so its artwork never ships as JavaScript. */}
-              <div
-                data-santa-paused={!playing}
-                className={cn("mx-auto h-52 w-fit transition-transform duration-300", playing && "scale-105")}
-              >
-                {art[dance.id]}
-              </div>
+              <Dancer dance={dance.id} playing={playing} className="mx-auto h-60 w-auto max-w-full" />
             </div>
 
             <div className="flex flex-1 flex-col gap-3 p-4">

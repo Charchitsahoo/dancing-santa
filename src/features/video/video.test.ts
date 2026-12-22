@@ -64,7 +64,7 @@ describe("timeline", () => {
   it("steps frames at the output frame rate", () => {
     expect(getFrameTime(0)).toBe(0);
     expect(getFrameTime(30)).toBe(1);
-    expect(getFrameCount("disco")).toBe(240);
-    expect(getFrameCount("hip-hop")).toBe(225);
+    expect(getFrameCount("disco")).toBe(360);
+    expect(getFrameCount("hip-hop")).toBe(432);
   });
 });

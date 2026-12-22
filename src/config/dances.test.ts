@@ -10,14 +10,14 @@ describe("dance catalogue", () => {
   it("derives duration from bpm and bars", () => {
     // 4 bars x 4 beats at 120 bpm = 16 beats x 0.5 s
     expect(getDanceDurationSec({ bpm: 120, bars: 4 })).toBe(8);
-    expect(getDanceDurationSec(getDance("hip-hop"))).toBeCloseTo(7.5);
+    expect(getDanceDurationSec(getDance("hip-hop"))).toBeCloseTo(14.4);
   });
 
   it("keeps every clip short enough to share", () => {
     for (const d of DANCES) {
       const s = getDanceDurationSec(d);
       expect(s).toBeGreaterThanOrEqual(6);
-      expect(s).toBeLessThanOrEqual(12);
+      expect(s).toBeLessThanOrEqual(15);
     }
   });
 

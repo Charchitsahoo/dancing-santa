@@ -20,21 +20,12 @@ import {
 } from "@/features/santa/art";
 import { cn } from "@/lib/utils";
 import { clipId, furId, gradientId } from "./santa-ids";
-import type { DanceId } from "@/types/dance";
 
 interface SantaArtProps {
-  dance: DanceId;
-  /** Pauses every animation when false. */
-  playing?: boolean;
   className?: string;
   /** Accessible description. Omit to hide the figure from assistive tech (decorative). */
   label?: string;
 }
-
-/**
- * Cartoon Santa as SVG, built from the same shape data (`features/santa/art`) that the studio
- * draws on a canvas. CSS classes move the parts; see the `.santa` rules in globals.css.
- */
 
 /**
  * The gradients that every `SantaArt` on a page shares. Render it once per page that shows a
@@ -65,16 +56,14 @@ export function SantaDefs() {
 
 /**
  * Cartoon-free, shaded Santa as SVG, built from the same shape data (`features/santa/art`) that the
- * studio draws on a canvas. CSS classes move the parts; see the `.santa` rules in globals.css.
+ * studio draws on a canvas. A still picture: `Dancer` does the moving.
  * The page must also render <SantaDefs /> once, or the gradients and fur won't show.
  */
-export function SantaArt({ dance, playing = true, className, label }: SantaArtProps) {
+export function SantaArt({ className, label }: SantaArtProps) {
   return (
     <svg
       viewBox={`0 0 ${SANTA_BOX.width} ${SANTA_BOX.height}`}
       className={cn("santa", className)}
-      data-dance={dance}
-      data-playing={playing}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -82,25 +71,25 @@ export function SantaArt({ dance, playing = true, className, label }: SantaArtPr
     >
       <ShapeSvg shape={SHADOW} />
 
-      <g className="santa-body">
-        <g className="santa-leg-l">
+      <g>
+        <g>
           <Shapes list={LEG_LEFT} />
         </g>
-        <g className="santa-leg-r">
+        <g>
           <Shapes list={LEG_RIGHT} />
         </g>
 
-        <g className="santa-torso">
-          <g className="santa-arm-l">
+        <g>
+          <g>
             <Shapes list={ARM_LEFT} />
           </g>
-          <g className="santa-arm-r">
+          <g>
             <Shapes list={ARM_RIGHT} />
           </g>
           <Shapes list={COAT} />
           <Shapes list={COLLAR} />
 
-          <g className="santa-head">
+          <g>
             <ShapeSvg shape={HEAD_SKIN()} />
             <Shapes list={CARTOON_FACE} />
             <Shapes list={TEMPLE_HAIR} />

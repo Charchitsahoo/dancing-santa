@@ -89,6 +89,13 @@ class MusicEngine {
   /** 0..1 beat envelope for visuals. */
   getEnv = () => this.env;
 
+  /**
+   * The beat of the party track being heard right now (fractional), or null when it isn't playing.
+   * Dancers use it to stay on the music.
+   */
+  getSongBeat = (): number | null =>
+    this.state.playing && this.src && this.ctx ? Math.max(0, wrapSong(this.heardSec()) / BEAT_SEC) : null;
+
   /* ---------- preferences ---------- */
 
   /** Reads the saved volume and on/off choice. Call once, after mount. */
@@ -331,10 +338,13 @@ class MusicEngine {
     this.raf = requestAnimationFrame(tick);
   }
 
+  /** Seconds of the song heard so far: what is audible now, not what is being mixed (Bluetooth adds a real delay). */
+  private heardSec(): number {
+    return this.ctx!.currentTime - (this.ctx!.outputLatency || 0) - this.zeroAt;
+  }
+
   private gridBeat() {
-    const ctx = this.ctx!;
-    // what is being heard now, not what is being mixed (Bluetooth speakers add a real delay)
-    const heard = ctx.currentTime - (ctx.outputLatency || 0) - this.zeroAt;
+    const heard = this.heardSec();
     const index = Math.floor(heard / BEAT_SEC);
     if (index <= this.lastBeat || heard < 0) return;
     this.lastBeat = index;
