@@ -1,14 +1,18 @@
 import { DANCES } from "@/config/dances";
 import { emitMagic, getMagicState, setMagicState } from "./magic-bus";
 import { music } from "./music-engine";
+import { BAR_SEC, SHOW_BARS, SHOW_CUE_SEC } from "./party-track";
 
 /**
  * The Santa Surprise show: a timed sequence that cycles Santa through his dances, launches
  * fireworks and confetti, floods the page with snow and golden light, and ends on
- * "MERRY CHRISTMAS!". It stays on that screen until the person chooses to go back.
+ * "MERRY CHRISTMAS!". The steps fall on the bars of the party track, which is cued so that its big
+ * drop lands on the finale. It stays on that screen until the person chooses to go back.
  *
  * Everything the show starts is tracked here, so exitSurprise() can stop it all cleanly.
  */
+
+const BAR_MS = BAR_SEC * 1000;
 
 let timers: ReturnType<typeof setTimeout>[] = [];
 let loop: ReturnType<typeof setInterval> | null = null;
@@ -37,10 +41,8 @@ export function startSurprise(): void {
   if (isSurpriseActive()) return;
 
   // Sound first and synchronously: browsers only allow it inside the click's call stack.
-  if (!music.getState().playing) {
-    startedMusic = true;
-    void music.start();
-  }
+  startedMusic = !music.getState().playing;
+  void music.start(SHOW_CUE_SEC);
 
   setMagicState({ mode: "surprise", phase: "show" });
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,7 +59,7 @@ export function startSurprise(): void {
 
   // 0 s: the lights go up
   emitMagic({ type: "flash", strength: 1 });
-  emitMagic({ type: "snow-boost", level: 2.4, ms: 9800 });
+  emitMagic({ type: "snow-boost", level: 2.4, ms: SHOW_BARS * BAR_MS - 200 });
   dance(0);
   at(250, () => {
     burstAtSanta(2);
@@ -65,15 +67,15 @@ export function startSurprise(): void {
     emitMagic({ type: "fireworks", count: 3 });
   });
 
-  // 2 s to 9 s: a different dance every ~2 seconds, each with its own fireworks
+  // a different dance on every bar (just under 2 seconds), each with its own fireworks
   const beats: [number, number, number][] = [
-    [2000, 1, 2],
-    [4000, 2, 3],
-    [6000, 3, 3],
-    [8000, 4, 4],
+    [1, 1, 2],
+    [2, 2, 3],
+    [3, 3, 3],
+    [4, 4, 4],
   ];
-  for (const [ms, i, n] of beats) {
-    at(ms, () => {
+  for (const [bar, i, n] of beats) {
+    at(bar * BAR_MS, () => {
       dance(i);
       burstAtSanta(1);
       emitMagic({ type: "fireworks", count: n });
@@ -81,8 +83,8 @@ export function startSurprise(): void {
     });
   }
 
-  // 10 s: the finale
-  at(10000, () => {
+  // bar 5, about 9.4 s in: the finale, on the drop
+  at(SHOW_BARS * BAR_MS, () => {
     emitMagic({ type: "flash", strength: 1 });
     emitMagic({ type: "snow-boost", level: 2.8, ms: 7000 });
     emitMagic({ type: "fireworks", count: 9, big: true });
@@ -91,15 +93,15 @@ export function startSurprise(): void {
     dance(4);
     setMagicState({ phase: "merry" });
   });
-  at(11800, () => emitMagic({ type: "fireworks", count: 5, big: true }));
+  at((SHOW_BARS + 1) * BAR_MS, () => emitMagic({ type: "fireworks", count: 5, big: true }));
 
   // afterwards the celebration keeps going gently until the person leaves
-  at(14000, () => {
+  at((SHOW_BARS + 2) * BAR_MS, () => {
     loop = setInterval(() => {
       if (document.hidden) return;
       emitMagic({ type: "fireworks", count: 2 + Math.floor(Math.random() * 2) });
       if (Math.random() < 0.45) emitMagic({ type: "confetti", count: 50 });
-    }, 4200);
+    }, 2 * BAR_MS);
   });
 }
 

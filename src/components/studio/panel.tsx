@@ -6,7 +6,7 @@ export function Panel({ children, className }: { children: ReactNode; className?
   return (
     <section
       className={cn(
-        "rounded-3xl border border-snow/10 bg-forest-900/60 p-4 shadow-[0_28px_60px_-32px_rgb(0_0_0/0.85)] backdrop-blur-sm sm:p-6 lg:p-8",
+        "panel-festive rounded-3xl border border-snow/10 bg-forest-900/60 p-4 shadow-[0_28px_60px_-32px_rgb(0_0_0/0.85)] backdrop-blur-sm sm:p-6 lg:p-8",
         className,
       )}
     >

@@ -73,6 +73,34 @@ test.describe("magic effects", () => {
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("the party starts with the first click, remembers being switched off, and volume works", async ({ page }) => {
+    const toggle = page.getByRole("button", { name: /Music (on|off)/ });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("heading", { level: 1 }).click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    const volume = page.getByRole("slider", { name: "Music volume" });
+    await volume.fill("30");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(volume).toHaveCount(0);
+
+    // next visit: still off after a click, and the volume was kept
+    await page.reload();
+    await page.getByRole("heading", { level: 1 }).click();
+    await page.waitForTimeout(1500);
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(volume).toHaveValue("30");
+  });
+
+  test("a missing track shows a message instead of breaking the page", async ({ page }) => {
+    await page.route("**/audio/*.mp3", (r) => r.abort());
+    await page.reload();
+    await page.getByRole("button", { name: /Music off/ }).click();
+    await expect(page.getByText(/music couldn't start/i)).toBeVisible();
+  });
+
   test("effects do not leak: leaving Surprise mode stops its timers", async ({ page }) => {
     await page.getByRole("button", { name: /santa surprise/i }).click();
     await page.keyboard.press("Escape");

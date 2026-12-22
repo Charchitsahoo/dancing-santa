@@ -25,9 +25,9 @@ export function StepIndicator() {
               <span
                 aria-hidden
                 className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold",
-                  done && "bg-gold-400 text-forest-950",
-                  current && "bg-berry-500 text-white ring-4 ring-berry-500/25",
+                  "ornament grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold",
+                  done && "ornament-gold text-forest-950",
+                  current && "ornament-red text-white ring-4 ring-berry-500/25",
                   !done && !current && "bg-snow/10 text-muted-foreground",
                 )}
               >
@@ -60,7 +60,7 @@ export function StepIndicator() {
                 </span>
               )}
               {i < STUDIO_STEPS.length - 1 && (
-                <span aria-hidden className={cn("h-px flex-1", done ? "bg-gold-400/60" : "bg-snow/15")} />
+                <span aria-hidden className={cn("step-wire", done && "step-wire-done")} />
               )}
             </li>
           );

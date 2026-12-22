@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { emitMagic, getMagicState, onMagic, subscribeMagicState } from "./magic-bus";
 import { music } from "./music-engine";
 import { exitSurprise } from "./surprise";
@@ -23,6 +25,42 @@ export function MagicLayer() {
   const exitBtn = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const surprise = state.mode === "surprise";
+  const onLanding = usePathname() === "/";
+
+  // music housekeeping: saved volume, background tabs, and making room for a video's own soundtrack
+  useEffect(() => {
+    music.restore();
+    const onVisibility = () => music.onVisibility(document.hidden);
+    const onMediaPlay = () => {
+      const { playing, loading } = music.getState();
+      if (playing || loading) music.stop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("play", onMediaPlay, true); // "play" doesn't bubble, so listen on the way down
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("play", onMediaPlay, true);
+    };
+  }, []);
+
+  // The party starts with the visitor's first click or tap on the landing page: browsers don't allow
+  // sound any earlier. Anyone who switched the music off before is left in peace.
+  useEffect(() => {
+    if (!onLanding || !music.wantsMusic()) return;
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    const preload = saveData ? undefined : setTimeout(() => music.preload(), 1200);
+    const onFirstClick = (e: MouseEvent) => {
+      document.removeEventListener("click", onFirstClick, true);
+      // these controls start (or choose) the music themselves
+      if (e.target instanceof Element && e.target.closest(".music-pill, #santa-surprise")) return;
+      if (music.wantsMusic()) void music.start();
+    };
+    document.addEventListener("click", onFirstClick, true);
+    return () => {
+      clearTimeout(preload);
+      document.removeEventListener("click", onFirstClick, true);
+    };
+  }, [onLanding]);
 
   // mark the page so CSS can fade between normal and surprise looks
   useEffect(() => {
@@ -138,16 +176,32 @@ export function MagicLayer() {
         <button
           type="button"
           aria-pressed={audio.playing}
-          onClick={() => (audio.playing ? music.stop() : void music.start())}
+          onClick={() => music.toggle()}
           className="music-btn"
+          title={audio.playing ? "Pause the music" : "Play the music"}
         >
+          {audio.playing || audio.loading ? <Pause aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3.5" />}
           <span aria-hidden data-beat className="eq">
             <i />
             <i />
             <i />
           </span>
-          {audio.playing ? (audio.source === "file" ? "Playing your song" : "Music on") : "Music off"}
+          {audio.loading ? "Loading music…" : audio.playing ? (audio.source === "file" ? "Playing your song" : "Music on") : "Music off"}
         </button>
+        {audio.playing && (
+          <label className="music-btn music-volume" title="Volume">
+            {audio.volume === 0 ? <VolumeX aria-hidden className="size-4" /> : <Volume2 aria-hidden className="size-4" />}
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(audio.volume * 100)}
+              onChange={(e) => music.setVolume(Number(e.target.value) / 100)}
+              aria-label="Music volume"
+            />
+          </label>
+        )}
         <button
           type="button"
           className="music-btn music-btn-icon"

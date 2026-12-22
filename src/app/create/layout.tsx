@@ -8,7 +8,7 @@ import { StudioProvider } from "@/components/studio/studio-provider";
 export default function CreateLayout({ children }: LayoutProps<"/create">) {
   return (
     <StudioProvider>
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-24 sm:px-6 sm:pb-20 sm:pt-28">
+      <main id="main" className="studio-glow mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-24 sm:px-6 sm:pb-20 sm:pt-28">
         <StepIndicator />
         <div className="mt-8 sm:mt-12">{children}</div>
       </main>

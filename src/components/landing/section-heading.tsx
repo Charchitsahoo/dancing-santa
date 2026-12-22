@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Flourish } from "@/components/studio/flourish";
 
 interface SectionHeadingProps {
   eyebrow: string;
@@ -14,7 +15,8 @@ export function SectionHeading({ eyebrow, title, id, children }: SectionHeadingP
       <h2 id={id} className="mt-3 text-4xl font-semibold leading-tight sm:text-5xl">
         {title}
       </h2>
-      {children ? <p className="mt-4 text-lg text-muted-foreground">{children}</p> : null}
+      <Flourish className="mt-5" />
+      {children ? <p className="mt-5 text-lg text-muted-foreground">{children}</p> : null}
     </div>
   );
 }

@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        // The party track: 1.8 MB, so don't fetch it again on every visit.
+        source: "/audio/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
         // Face detection files: big, rarely change. Cached for a day, then revalidated in the background.
         source: "/mediapipe/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],

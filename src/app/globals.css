@@ -948,6 +948,19 @@ html[data-magic="surprise"] .tap-hint {
 .eq i:nth-child(1) { scale: 1 calc(0.3 + var(--beat, 0) * 0.7); }
 .eq i:nth-child(2) { scale: 1 calc(0.4 + var(--beat, 0) * 0.5); }
 .eq i:nth-child(3) { scale: 1 calc(0.25 + var(--beat, 0) * 0.75); }
+.music-volume {
+  gap: 0.4rem;
+  padding-inline: 0.75rem;
+}
+.music-volume input {
+  width: 4.75rem;
+  height: 1.1rem;
+  accent-color: var(--color-gold-300);
+  cursor: pointer;
+}
+.music-volume:focus-within {
+  border-color: var(--color-gold-300);
+}
 .music-error {
   flex-basis: 100%;
   text-align: right;
@@ -1120,3 +1133,100 @@ html[data-magic="surprise"] .aurora {
   transition: opacity 1s ease;
 }
 
+
+/* ===== Christmas polish: trims, ornaments and glow shared by landing and studio ===== */
+
+/* Headline: snow white fading into warm gold. */
+.heading-festive {
+  background: linear-gradient(180deg, var(--color-snow) 35%, var(--color-gold-200));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Divider under headings. */
+.flourish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--color-gold-300);
+}
+.flourish-line {
+  width: clamp(2.5rem, 12vw, 5rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-gold-400));
+}
+.flourish-line-r {
+  background: linear-gradient(270deg, transparent, var(--color-gold-400));
+}
+.flourish-gem {
+  font-size: 1rem;
+  line-height: 1;
+  text-shadow: 0 0 12px rgb(245 196 81 / 0.8);
+}
+
+/* Cards: a thin candy-cane ribbon along the top edge and a soft warm sheen. */
+.panel-festive {
+  position: relative;
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, rgb(245 196 81 / 0.07), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgb(215 38 61 / 0.06), transparent 70%);
+}
+.panel-festive::before {
+  content: "";
+  position: absolute;
+  inset: 0 1.5rem auto 1.5rem;
+  height: 4px;
+  border-radius: 0 0 9999px 9999px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-berry-500) 0 8px,
+    var(--color-snow) 8px 16px
+  );
+  opacity: 0.85;
+}
+
+/* Step markers: glossy baubles. */
+.ornament {
+  position: relative;
+  box-shadow: inset 0 -3px 6px rgb(0 0 0 / 0.25), inset 0 2px 3px rgb(255 255 255 / 0.35);
+  background-color: rgb(247 244 236 / 0.1);
+}
+.ornament-red {
+  background-image: radial-gradient(circle at 32% 28%, #ff8e9b, var(--color-berry-500) 55%, var(--color-berry-700));
+  box-shadow: inset 0 -3px 6px rgb(0 0 0 / 0.3), inset 0 2px 3px rgb(255 255 255 / 0.4), 0 0 18px rgb(215 38 61 / 0.55);
+}
+.ornament-gold {
+  background-image: radial-gradient(circle at 32% 28%, #fff0b8, var(--color-gold-400) 55%, var(--color-gold-500));
+  box-shadow: inset 0 -3px 6px rgb(0 0 0 / 0.2), inset 0 2px 3px rgb(255 255 255 / 0.5), 0 0 14px rgb(245 196 81 / 0.4);
+}
+.step-wire {
+  flex: 1;
+  height: 0;
+  border-top: 2px dotted rgb(247 244 236 / 0.22);
+}
+.step-wire-done {
+  border-top-color: var(--color-gold-400);
+  filter: drop-shadow(0 0 4px rgb(245 196 81 / 0.7));
+}
+
+/* Studio backdrop: a pine-and-berry glow so the dark page feels warm, not flat. */
+.studio-glow {
+  position: relative;
+}
+.studio-glow::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 12% 0%, rgb(42 104 73 / 0.35), transparent 70%),
+    radial-gradient(50% 40% at 92% 8%, rgb(215 38 61 / 0.14), transparent 70%),
+    radial-gradient(70% 40% at 50% 110%, rgb(245 196 81 / 0.08), transparent 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-wire-done { filter: none; }
+}
